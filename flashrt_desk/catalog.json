@@ -1,0 +1,62 @@
+[
+  {
+    "id": "qwen3-small",
+    "name": "Qwen3-0.6B",
+    "author": "Qwen",
+    "kind": "文本对话",
+    "adapter": "chat",
+    "source": "Qwen/Qwen3-0.6B",
+    "group": "qwen",
+    "mark": "Q",
+    "description": "轻量对话模型，适合验证文本推理环境。",
+    "example": "用一句话解释什么是机器学习。"
+  },
+  {
+    "id": "smolvlm",
+    "name": "SmolVLM-500M",
+    "author": "Hugging Face",
+    "kind": "视觉问答",
+    "adapter": "vision",
+    "source": "HuggingFaceTB/SmolVLM-500M-Instruct",
+    "group": "vision",
+    "mark": "S",
+    "description": "上传一张图片，围绕画面内容提问。",
+    "example": "Describe this image in one sentence."
+  },
+  {
+    "id": "sdxl-turbo",
+    "name": "SDXL Turbo",
+    "author": "Stability AI",
+    "kind": "图像生成",
+    "adapter": "diffusion",
+    "source": "stabilityai/sdxl-turbo",
+    "group": "diffusion",
+    "mark": "XL",
+    "description": "根据文字描述生成一张 512 × 512 图片。",
+    "example": "A ceramic cup on a wooden table in morning light"
+  },
+  {
+    "id": "vit-base",
+    "name": "ViT Base / 16",
+    "author": "Google",
+    "kind": "图像分类",
+    "adapter": "classify",
+    "source": "google/vit-base-patch16-224",
+    "group": "vision",
+    "mark": "V",
+    "description": "识别图片并返回概率最高的五个类别。",
+    "example": ""
+  },
+  {
+    "id": "desk-guide",
+    "name": "Desk Guide",
+    "author": "FlashRT Desk",
+    "kind": "文档检索",
+    "adapter": "search",
+    "source": "builtin:desk-guide",
+    "group": "guide",
+    "mark": "D",
+    "description": "内置部署指南检索，可离线体验完整部署流程。",
+    "example": "如何连接远程设备？"
+  }
+]
