@@ -1052,3 +1052,16 @@ dialog footer {
 .ssh-help code {
   overflow-wrap: anywhere;
 }
+
+.device-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.weight-paths summary {
+  cursor: pointer;
+}
+.weight-paths label {
+  margin: 8px 0;
+}

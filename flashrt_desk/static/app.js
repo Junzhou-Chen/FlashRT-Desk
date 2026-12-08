@@ -395,6 +395,7 @@ function devices() {
           icon(d.kind === "local" ? "monitor" : "server", 22) +
           '</span><span class="kind">' +
           (d.kind === "local" ? "Local" : "SSH") +
+          (d.id === state.default_device ? " · Default" : "") +
           "</span></div><h3>" +
           esc(d.name) +
           '</h3><p class="muted">' +
@@ -433,7 +434,10 @@ function devices() {
               ) +
               "</code></details>"
             : "") +
+          '<div class="device-actions">' +
           button("Check environment", "probe", "secondary", "refresh", d.id) +
+          button("Settings", "device-settings", "secondary", "", d.id) +
+          "</div>" +
           "</article>",
       )
       .join("") +
@@ -467,7 +471,9 @@ function deploymentForm(id = "", previous = null) {
             '<option value="' +
             esc(d.id) +
             '" ' +
-            (d.id === previous?.device ? "selected" : "") +
+            (d.id === (previous?.device || state.default_device)
+              ? "selected"
+              : "") +
             ">" +
             esc(d.name) +
             " · " +
@@ -503,6 +509,10 @@ function deploymentForm(id = "", previous = null) {
     if (current !== selection) {
       const saved =
         (!current && previous) ||
+        (d.weight_paths?.[m.id] && {
+          source: d.weight_paths[m.id],
+          offline: true,
+        }) ||
         state.jobs.find(
           (j) => j.model === m.id && j.device === d.id && j.actual,
         );
@@ -597,6 +607,48 @@ function modal(heading, desc, fields, submit, handle) {
       b.disabled = false;
     }
   };
+}
+function deviceSettings(id) {
+  const d = deviceOf(id),
+    models = state.models.filter((m) => m.adapter !== "search");
+  const paths = models
+    .map(
+      (m) =>
+        "<label>" +
+        esc(m.name) +
+        '<input name="weights-' +
+        esc(m.id) +
+        '" value="' +
+        esc(d.weight_paths?.[m.id] || "") +
+        '" placeholder="Path on this device"></label>',
+    )
+    .join("");
+  modal(
+    "Device settings",
+    d.name,
+    '<label>Worker directory (optional)<input name="directory" placeholder="Path on the device" value="' +
+      esc(d.directory) +
+      '"></label><label class="check"><input type="checkbox" name="preferred" ' +
+      (state.default_device === id ? "checked" : "") +
+      ">Use this device for new deployments</label>" +
+      '<details class="weight-paths"><summary>Model weights on this device</summary><p>Set a directory to load a preset offline. Leave it blank to use the model library source.</p>' +
+      paths +
+      "</details>",
+    "Save settings",
+    async (f) => {
+      const weight_paths = Object.fromEntries(
+        models
+          .map((m) => [m.id, f.namedItem("weights-" + m.id).value.trim()])
+          .filter(([, value]) => value),
+      );
+      await api("devices/" + id + "/settings", {
+        directory: f.directory.value,
+        default: f.preferred.checked,
+        weight_paths,
+      });
+      return () => notify("Device settings saved");
+    },
+  );
 }
 function deviceForm() {
   modal(
@@ -887,6 +939,7 @@ document.addEventListener("click", async (e) => {
     else if (a === "dismiss") $("#dialog").close();
     else if (a === "import") importForm();
     else if (a === "device") deviceForm();
+    else if (a === "device-settings") deviceSettings(id);
     else if (a === "probe") await probe(id);
     else if (a === "filter") {
       filter = id;

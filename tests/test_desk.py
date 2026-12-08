@@ -81,6 +81,41 @@ class DeploymentTest(unittest.TestCase):
         direct = self.desk.add_device(dict(entry, jump_host=""))
         self.assertNotIn("-J", worker_command(direct))
 
+    def test_default_device_and_worker_directory(self):
+        self.assertEqual(self.desk.default_device(), "local")
+        dev = self.desk.add_device(
+            {"name": "Remote", "kind": "ssh", "host": "worker", "python": "python3"}
+        )
+        saved = self.desk.configure_device(
+            dev["id"], {"directory": "~/models", "default": True}
+        )
+        self.assertEqual(saved["directory"], "~/models")
+        saved = self.desk.configure_device(
+            dev["id"],
+            {
+                "directory": "~/models",
+                "default": True,
+                "weight_paths": {"qwen3-small": "~/weights/chat"},
+            },
+        )
+        self.assertEqual(
+            self.desk.device(dev["id"])["weight_paths"],
+            {"qwen3-small": "~/weights/chat"},
+        )
+        with self.assertRaises(Problem):
+            self.desk.configure_device(
+                dev["id"],
+                {"default": True, "weight_paths": {"qwen3-small": "relative"}},
+            )
+        self.assertEqual(self.desk.state()["default_device"], dev["id"])
+        self.desk.configure_device(dev["id"], {"default": False, "directory": ""})
+        self.assertEqual(self.desk.default_device(), "local")
+        self.desk.configure_device(
+            "local", {"directory": str(self.directory / "missing"), "default": True}
+        )
+        key = self.desk.deploy(self.config)["id"]
+        self.assertIn("No such file", self.wait_for(key, "failed")["error"])
+
     def test_imported_generation_preset(self):
         entry = {
             "name": "Custom image",

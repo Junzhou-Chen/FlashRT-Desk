@@ -169,6 +169,7 @@
       "frames": 17,
       "steps": 20,
       "guidance": 6.0,
+      "vae_tiling": true,
       "fps": 8
     }
   },

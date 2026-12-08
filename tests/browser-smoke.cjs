@@ -67,6 +67,21 @@ async function main() {
     await page.getByText("Example model", { exact: true }).waitFor();
     await page.getByPlaceholder("Search models").fill("Example model");
     assert.equal(await page.locator(".model-card").count(), 1);
+    await page.getByRole("link", { name: "Devices", exact: true }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByText("Model weights on this device", { exact: true }).click();
+    await page.locator('input[name="weights-qwen3-small"]').fill("/models/qwen");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.locator("dialog").waitFor({ state: "hidden" });
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("button", { name: "New deployment" }).click();
+    await page.getByLabel("Model", { exact: true }).selectOption("qwen3-small");
+    assert.equal(
+      await page.locator("dialog input[name=source]").inputValue(),
+      "/models/qwen",
+    );
+    assert.ok(await page.locator("dialog input[name=offline]").isChecked());
+    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(address);
     await page.getByRole("link", { name: "Devices", exact: true }).waitFor();

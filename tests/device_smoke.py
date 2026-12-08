@@ -1,11 +1,15 @@
 """Exercise registered models through a running workbench; run one worker at a time."""
 
 import argparse
+import contextlib
 import base64
 import hashlib
 import io
 import json
 import re
+import subprocess
+import sys
+import tempfile
 import time
 from pathlib import Path
 from urllib.error import HTTPError
@@ -29,7 +33,12 @@ def request(base, path, payload=None):
             raise RuntimeError(json.load(exc)["error"]) from exc
 
 
-def fixture(adapter):
+def fixture(adapter, classification_image=None):
+    if adapter == "classify" and classification_image:
+        return {
+            "image": base64.b64encode(classification_image.read_bytes()).decode(),
+            "text": "",
+        }
     if adapter in ("vision", "classify"):
         canvas = Image.new("RGB", (256, 256), "white")
         ImageDraw.Draw(canvas).ellipse((36, 36, 220, 220), fill="red")
@@ -49,7 +58,7 @@ def fixture(adapter):
     return {"text": "What is two plus three? Reply with the number only.", "limit": 32}
 
 
-def verify(model, output, media):
+def verify(model, output, media, expected_label=None):
     adapter = model["adapter"]
     if adapter in ("search", "chat", "vision"):
         reply = output["text"].strip()
@@ -63,6 +72,12 @@ def verify(model, output, media):
         labels = output["labels"]
         if not labels or not all(0 <= x["score"] <= 1 and x["name"] for x in labels):
             raise ValueError("Invalid classification scores")
+        if expected_label and not any(
+            expected_label.casefold() in label["name"].casefold() for label in labels
+        ):
+            raise ValueError(
+                f"Expected a top label containing {expected_label!r}: {labels}"
+            )
         return {"labels": labels}
     video = adapter == "video"
     raw = base64.b64decode(output["animation" if video else "image"], validate=True)
@@ -119,8 +134,12 @@ def exercise(args, model, source):
         else:
             raise TimeoutError("Model load timed out")
         load_s = round(time.monotonic() - start, 2)
-        reply = request(args.url, prefix + "/infer", fixture(model["adapter"]))
-        output = verify(model, reply["output"], args.media)
+        reply = request(
+            args.url,
+            prefix + "/infer",
+            fixture(model["adapter"], args.classification_image),
+        )
+        output = verify(model, reply["output"], args.media, args.expected_label)
         return {
             "model": model["id"],
             "passed": True,
@@ -136,7 +155,12 @@ def exercise(args, model, source):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("models", nargs="+", help="Catalog or custom model IDs")
-    cli.add_argument("--device", required=True)
+    cli.add_argument("--device", default="local")
+    cli.add_argument(
+        "--standalone",
+        action="store_true",
+        help="Launch a temporary workbench on this host",
+    )
     cli.add_argument("--url", default="http://127.0.0.1:7810")
     cli.add_argument(
         "--source-map",
@@ -152,7 +176,44 @@ def main():
     cli.add_argument(
         "--media", type=Path, help="Save decoded image and animation files here"
     )
+    cli.add_argument(
+        "--classification-image", type=Path, help="Use this image for classification"
+    )
+    cli.add_argument(
+        "--expected-label",
+        help="Require a top classification label containing this text",
+    )
     args = cli.parse_args()
+    if args.expected_label and not args.classification_image:
+        cli.error("Supply --classification-image when checking an expected label")
+    if args.standalone and args.device != "local":
+        cli.error("Standalone mode tests this host. Omit --device or select local.")
+    with contextlib.ExitStack() as resources:
+        if args.standalone:
+            directory = resources.enter_context(
+                tempfile.TemporaryDirectory(prefix="flashrt-desk-smoke-")
+            )
+            command = [
+                sys.executable,
+                "-m",
+                "flashrt_desk",
+                "--no-browser",
+                "--port",
+                "0",
+                "--data",
+                directory,
+            ]
+            server = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
+            resources.callback(server.wait)
+            resources.callback(server.terminate)
+            resources.callback(server.stdout.close)
+            args.url = server.stdout.readline().strip()
+            if not args.url.startswith("http://127.0.0.1:"):
+                cli.error("The temporary workbench did not start")
+        return run_models(cli, args)
+
+
+def run_models(cli, args):
     catalog = {item["id"]: item for item in request(args.url, "state")["models"]}
     if set(args.models) - catalog.keys():
         cli.error("Unknown model ID")

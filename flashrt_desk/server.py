@@ -68,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/(devices|deployments)/([a-z0-9]+)/([a-z]+)", path)
             if m:
                 resource, key, op = m.groups()
+                if (resource, op) == ("devices", "settings"):
+                    return self.respond(200, desk.configure_device(key, data))
                 if (resource, op) == ("devices", "probe"):
                     return self.respond(200, desk.probe(key))
                 if resource == "deployments" and op == "stop":

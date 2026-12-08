@@ -114,11 +114,18 @@ class Process:
         self.inference = threading.Lock()
         self.responses = queue.Queue()
 
-    def close(self):
+    def close(self, graceful=False):
         with self.guard:
             self.cancelled = True
             child = self.child
         if child and child.poll() is None:
+            if graceful:
+                try:
+                    child.stdin.close()
+                    child.wait(timeout=15)
+                    return
+                except (OSError, ValueError, subprocess.TimeoutExpired):
+                    pass
             try:
                 child.terminate()
             except ProcessLookupError:
@@ -147,14 +154,15 @@ class Desk:
                 CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY,job TEXT,stamp REAL,line TEXT);
                 CREATE INDEX IF NOT EXISTS log_job ON logs(job,id);
                 CREATE TABLE IF NOT EXISTS models(id TEXT PRIMARY KEY,card TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS preferences(name TEXT PRIMARY KEY, value TEXT NOT NULL);
             """
             )
-            if "jump_host" not in {
-                row[1] for row in self.db.execute("PRAGMA table_info(devices)")
-            }:
-                self.db.execute(
-                    "ALTER TABLE devices ADD COLUMN jump_host TEXT NOT NULL DEFAULT ''"
-                )
+            columns = {row[1] for row in self.db.execute("PRAGMA table_info(devices)")}
+            for column in ("jump_host", "directory", "weight_paths"):
+                if column not in columns:
+                    self.db.execute(
+                        f"ALTER TABLE devices ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+                    )
             self.db.execute(
                 "INSERT INTO devices(id,name,kind,host,python,info,checked) VALUES ('local','This computer','local','',?,NULL,NULL) "
                 "ON CONFLICT(id) DO UPDATE SET name=excluded.name WHERE devices.name != excluded.name",
@@ -181,11 +189,13 @@ class Desk:
     @staticmethod
     def unpack(row):
         row["info"] = json.loads(row["info"]) if row["info"] else None
+        row["weight_paths"] = json.loads(row["weight_paths"] or "{}")
         return row
 
     def state(self):
         return dict(
             requirements=REQUIRES,
+            default_device=self.default_device(),
             models=[
                 *CATALOG,
                 *(
@@ -249,12 +259,59 @@ class Desk:
             )
         return self.device(key)
 
+    def default_device(self):
+        rows = self.rows("SELECT value FROM preferences WHERE name='default_device'")
+        return rows[0]["value"] if rows else "local"
+
+    def configure_device(self, key, data):
+        device = self.device(key)
+        directory = string(data, "directory", 500, optional=True)
+        preferred = data.get("default")
+        if not isinstance(preferred, bool):
+            raise Problem("The default-device option must be true or false.")
+        paths = data.get("weight_paths", device["weight_paths"])
+        if not isinstance(paths, dict):
+            raise Problem(
+                "Weight paths must map model IDs to directories on this device."
+            )
+        cleaned = {}
+        for ident, path in paths.items():
+            if self.model(ident)["adapter"] == "search":
+                raise Problem("Desk Guide uses built-in content.")
+            value = string({"path": path}, "path", 700)
+            if not (
+                value.startswith(("/", "~/")) or re.match(r"^[A-Za-z]:[\\/]", value)
+            ):
+                raise Problem(
+                    "Use an absolute path or a path under ~/ for model weights."
+                )
+            cleaned[ident] = value
+        with self.lock, self.db:
+            self.db.execute(
+                "UPDATE devices SET weight_paths=? WHERE id=?",
+                (json.dumps(cleaned), key),
+            )
+            self.db.execute(
+                "UPDATE devices SET directory=? WHERE id=?", (directory, key)
+            )
+            if preferred:
+                self.db.execute(
+                    "INSERT OR REPLACE INTO preferences VALUES ('default_device',?)",
+                    (key,),
+                )
+            else:
+                self.db.execute(
+                    "DELETE FROM preferences WHERE name='default_device' AND value=?",
+                    (key,),
+                )
+        return self.device(key)
+
     def probe(self, key):
         dev = self.device(key)
         try:
             done = subprocess.run(
                 worker_command(dev),
-                input='{"op":"probe"}\n',
+                input=json.dumps(dict(op="probe", directory=dev["directory"])) + "\n",
                 text=True,
                 capture_output=True,
                 timeout=45,
@@ -339,6 +396,7 @@ class Desk:
                 op="load",
                 adapter=model["adapter"],
                 generation=model.get("generation"),
+                directory=device["directory"],
                 source=source,
                 target=target,
                 offline=offline,
@@ -432,7 +490,7 @@ class Desk:
 
     def stop(self, key):
         with self.lock:
-            self.detail(key)
+            job = self.detail(key)
             if self.write(
                 "UPDATE jobs SET status='stopped' WHERE id=? AND status IN ('starting','ready')",
                 (key,),
@@ -440,7 +498,9 @@ class Desk:
                 self.log(key, "Service stop requested.")
             proc = self.live.get(key)
         if proc:
-            proc.close()
+            proc.close(
+                graceful=job["status"] == "ready" and not proc.inference.locked()
+            )
         return self.detail(key)
 
     def infer(self, key, data):

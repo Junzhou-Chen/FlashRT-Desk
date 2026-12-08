@@ -14,18 +14,36 @@
       <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="#start">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
       <a class="preview" href="workbench.png" aria-label="Open full-size workbench screenshot"><img src="workbench.png" width="1440" height="960" alt="FlashRT Desk overview with the model library and deployment history."></a>
     </section>
-    <section id="models" class="panel"><div class="sectionintro"><h2>Tested on DGX Spark</h2><p>Each entry represents a request sent from FlashRT Desk through an SSH jump host to an NVIDIA GB10 worker. Each model was loaded from weights on the server.</p></div>
-      <div class="table-wrap"><table><thead><tr><th scope="col">Task</th><th scope="col">Model</th><th scope="col">Verified output</th><th scope="col">Request time</th></tr></thead><tbody>
-        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-0.6B">Qwen3-0.6B</a></td><td>Arithmetic answer: 2 + 3 = 5</td><td>2.28 s</td></tr>
-        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-4B">Qwen3-4B</a></td><td>Arithmetic answer: 5</td><td>1.44 s</td></tr>
-        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM-500M</a></td><td>Circle color: Red.</td><td>1.87 s</td></tr>
-        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct">Qwen3-VL-2B-Instruct</a></td><td>Circle color: red</td><td>1.60 s</td></tr>
-        <tr><td>Image generation</td><td><a href="https://huggingface.co/Lykon/dreamshaper-8">DreamShaper 8</a></td><td>512 × 512 PNG</td><td>3.92 s</td></tr>
-        <tr><td>Image generation</td><td><a href="https://huggingface.co/stabilityai/sdxl-turbo">SDXL Turbo</a></td><td>512 × 512 PNG</td><td>3.17 s</td></tr>
-        <tr><td>Image generation</td><td><a href="https://huggingface.co/segmind/SSD-1B">SSD-1B</a></td><td>1024 × 1024 PNG</td><td>9.97 s</td></tr>
-        <tr><td>Video generation</td><td><a href="https://huggingface.co/THUDM/CogVideoX-2b">CogVideoX-2B</a></td><td>720 × 480 · 17 distinct frames</td><td>54.39 s</td></tr>
+    <section id="models" class="panel">
+      <div class="sectionintro"><h2>Verified deployments</h2><p>Each row records one model loading on the GPU and completing a request. Chat models answered an arithmetic question, visual assistants identified the color of a circle, and an image classifier labeled a photo of two cats. Generated images and videos were decoded and checked for dimensions and frame variation.</p></div>
+      <h3>DGX Spark · NVIDIA GB10</h3>
+      <div class="table-wrap"><table aria-label="Models verified on DGX Spark"><thead><tr><th scope="col">Task</th><th scope="col">Model</th><th scope="col">Verified output</th><th scope="col">Load</th><th scope="col">Request</th></tr></thead><tbody>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-0.6B">Qwen3-0.6B</a></td><td>Replied “2 + 3 = 5”</td><td>13.09 s</td><td>2.28 s</td></tr>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-4B">Qwen3-4B</a></td><td>Replied “5”</td><td>47.32 s</td><td>1.44 s</td></tr>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-14B">Qwen3-14B</a></td><td>Replied “5”</td><td>179.36 s</td><td>4.13 s</td></tr>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct">SmolLM2-1.7B-Instruct</a></td><td>Replied “5”</td><td>23.10 s</td><td>0.88 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM-500M</a></td><td>Replied “Red.”</td><td>9.07 s</td><td>1.87 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct">Qwen3-VL-2B-Instruct</a></td><td>Replied “red”</td><td>34.25 s</td><td>1.60 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct">Qwen3-VL-8B-Instruct</a></td><td>Replied “red”</td><td>116.76 s</td><td>2.21 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/stabilityai/sdxl-turbo">SDXL Turbo</a></td><td>512 × 512 PNG</td><td>49.34 s</td><td>3.17 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/Lykon/dreamshaper-8">DreamShaper 8</a></td><td>512 × 512 PNG</td><td>20.14 s</td><td>3.92 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/segmind/SSD-1B">SSD-1B</a></td><td>1024 × 1024 PNG</td><td>27.16 s</td><td>9.97 s</td></tr>
+        <tr><td>Video generation</td><td><a href="https://huggingface.co/THUDM/CogVideoX-2b">CogVideoX-2B</a></td><td>720 × 480 · 17 distinct frames</td><td>68.19 s</td><td>30.24 s</td></tr>
+        <tr><td>Video generation</td><td><a href="https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers">Wan2.1-T2V-1.3B</a></td><td>448 × 256 · 17 distinct frames</td><td>58.42 s</td><td>21.05 s</td></tr>
+        <tr><td>Video generation</td><td><a href="https://huggingface.co/Lightricks/LTX-Video">LTX-Video</a></td><td>512 × 320 · 25 distinct frames</td><td>52.12 s</td><td>5.70 s</td></tr>
       </tbody></table></div>
-      <p class="note">Time covers one request to an already loaded worker, including inference, output encoding and SSH transit. Each model received one test prompt. These timings describe this run only.</p>
+      <p class="note">The DGX ran PyTorch 2.14.1, Transformers 4.57.3 and Diffusers 0.35.2. It shared memory with another GPU workload. Qwen3-VL-8B ran out of memory on its first load and answered correctly on a separate retry. Most requests traveled through an SSH jump host. Qwen3-14B, SmolLM2, LTX-Video and the final CogVideoX run used a workbench running on the DGX itself.</p>
+      <h3>NVIDIA GeForce RTX 5090 · 32 GB</h3>
+      <div class="table-wrap"><table aria-label="Models verified on RTX 5090"><thead><tr><th scope="col">Task</th><th scope="col">Model</th><th scope="col">Verified output</th><th scope="col">Load</th><th scope="col">Request</th></tr></thead><tbody>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-0.6B">Qwen3-0.6B</a></td><td>Replied “2 + 3 = 5”</td><td>3.04 s</td><td>0.28 s</td></tr>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-14B">Qwen3-14B</a></td><td>Replied “5”</td><td>8.06 s</td><td>0.26 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM-500M</a></td><td>Replied “Red.”</td><td>3.05 s</td><td>0.48 s</td></tr>
+        <tr><td>Image classification</td><td><a href="https://huggingface.co/google/vit-base-patch16-224">ViT Base / 16</a></td><td>Egyptian cat (93.7%)</td><td>2.03 s</td><td>0.14 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/stabilityai/sdxl-turbo">SDXL Turbo</a></td><td>512 × 512 PNG</td><td>3.03 s</td><td>0.50 s</td></tr>
+        <tr><td>Video generation</td><td><a href="https://huggingface.co/THUDM/CogVideoX-2b">CogVideoX-2B</a></td><td>720 × 480 · 17 distinct frames</td><td>4.04 s</td><td>9.49 s</td></tr>
+      </tbody></table></div>
+      <p class="note">The controller, worker and output checks all ran on the RTX server. The server used PyTorch 2.10.0, Transformers 4.53.3 and Diffusers 0.35.2. CogVideoX first exhausted GPU memory. Enabling tiled VAE decoding produced all 17 frames at the same resolution and sampling settings.</p>
+      <p class="note">Load is the time until a newly launched worker reported ready. Request is one round trip after loading and includes inference, output encoding and transport. These single requests establish deployment coverage. Measuring speedup requires a matched baseline and repeated runs.</p>
     </section>
     <section id="start" class="start"><div><h2>Quick start</h2><p>From a checkout of the project, run the command with Python 3.10 or later. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong>.</p></div>
       <div><pre><code>python3 -m flashrt_desk</code></pre><ol><li>Choose <strong>Try Desk Guide</strong> for a first offline deployment.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol></div>

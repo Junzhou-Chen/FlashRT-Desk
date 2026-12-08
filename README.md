@@ -4,7 +4,7 @@ Deploy a model on your computer or an SSH host, send it a test request, and insp
 
 ![FlashRT Desk deployment overview](docs/workbench.png)
 
-[Project page and DGX verification results](https://junzhou-chen.github.io/FlashRT-Desk/)
+[Project page and hardware verification results](https://junzhouchen.com/FlashRT-Desk/)
 
 ## Run your first deployment
 
@@ -57,7 +57,9 @@ ssh -o BatchMode=yes lab-gpu true
 
 For a jump host, fill in **Jump host** when adding the SSH device, or use a target alias with `ProxyJump` in your local SSH config. With an explicit jump host and password authentication, open **SSH password sign-in** on the device card. Run the displayed command in a local terminal, enter the password there and leave that session open. The worker reuses the authenticated OpenSSH connection. Device records store the host, jump host and interpreter path. The workbench never asks for or stores an SSH password.
 
-The environment check reports GPU free and total memory from the driver and available Linux host memory. On unified-memory machines such as DGX Spark these figures overlap. Use them as separate observations. When you revisit a model and device pair in **New deployment**, its most recently loaded weights path and offline setting are preselected.
+In **Devices → Settings**, set the worker directory on the device and choose the default destination for new deployments. Select a remote default to run inference on that machine. In **Model weights on this device**, enter existing checkpoint folders to preselect offline loading for each preset.
+
+The environment check reports GPU free and total memory from the driver and available Linux host memory. On unified-memory machines such as DGX Spark these figures overlap. New deployments use the device's configured weight directory first, followed by the most recent successful deployment of that model on that device. **Redeploy** reuses the selected run's settings.
 
 The remote account needs Python 3.10 or later and the model's dependencies. Downloading weights uses that account's network access, cache and model permissions.
 
@@ -73,7 +75,7 @@ The remote account needs Python 3.10 or later and the model's dependencies. Down
 | ViT Base / 16 | Image → top five labels and scores | Transformers image classification |
 | Desk Guide | Question → matching help entry | Built-in Python text retrieval |
 
-Hardware checks have covered ViT image classification on Apple Silicon with MPS, Qwen3-0.6B text generation on a Linux RTX 5090 over SSH with CUDA, and Desk Guide on a CPU. AMD ROCm has a detection and execution path awaiting a hardware test. The current model workers use Transformers or Diffusers directly.
+See the [DGX Spark and RTX 5090 results](https://junzhouchen.com/FlashRT-Desk/#models) for model-by-model load times, request times, outputs and retries. Earlier hardware checks also covered ViT image classification on Apple MPS and Desk Guide on CPU. AMD ROCm awaits a hardware test. Model workers use Transformers or Diffusers directly.
 
 ## Extend the workbench
 
@@ -104,6 +106,7 @@ Send POST requests with `Content-Type: application/json` and `X-Desk-Client: 1`.
 | --- | --- | --- |
 | GET | `/api/state` | List devices, models and deployments |
 | POST | `/api/devices`, `/api/models` | Register a device or a model |
+| POST | `/api/devices/{id}/settings` | Set the worker directory, model weight paths and default device |
 | POST | `/api/devices/{id}/probe` | Check the device environment |
 | POST | `/api/deployments` | Start a deployment |
 | GET | `/api/deployments/{id}` | Read the status and logs |
@@ -141,4 +144,6 @@ python tests/device_smoke.py --device DEVICE_ID --target cuda --offline \
   qwen3-small smolvlm sdxl-turbo cogvideox-2b
 ```
 
-Chat receives a short arithmetic question. Visual question answering receives a red circle on a white background. Generation checks decode the returned media, verify the preset dimensions and reject near-constant frames. Animation checks also require the expected frame count and distinct frames. These are deployment checks, not a model quality or speed benchmark.
+To keep the controller, test inputs, verification and model inference on a server, start the same command inside its SSH session with `--standalone` and omit `--device`. The test starts a temporary loopback workbench on that server and removes its temporary state on exit.
+
+Chat receives a short arithmetic question. Visual question answering receives a red circle on a white background. For image classification, pass a labeled fixture with `--classification-image PHOTO --expected-label LABEL` to check the returned top five. Generation checks decode the returned media, verify the preset dimensions and reject near-constant frames. Animation checks also require the expected frame count and variation between frames. The harness records individual deployment outcomes. Quality and speed comparisons require separate benchmarks.

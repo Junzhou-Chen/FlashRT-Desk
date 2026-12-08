@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import math
+import os
 import platform
 import re
 import sys
@@ -143,6 +144,8 @@ def picture(data):
 
 def load_model(config):
     adapter, source = config["adapter"], config["source"]
+    if source.startswith("~/"):
+        source = str(Path(source).expanduser())
     # The bundled search adapter needs only the Python standard library.
     info = probe(accelerators=adapter != "search")
     missing = [p for p in REQUIRES[adapter] if not info["packages"][p]]
@@ -180,13 +183,17 @@ def load_model(config):
 
         settings = config["generation"]
         options = dict(opts)
-        if settings.get("wan_vae_fp32") or settings.get("wan"):
+        if settings.get("wan_vae_fp32"):
             from diffusers import AutoencoderKLWan
 
             options["vae"] = AutoencoderKLWan.from_pretrained(
                 source, subfolder="vae", torch_dtype=torch.float32, **opts
             )
-        if (settings.get("prefer_bf16") or settings.get("wan")) and device == "cuda" and torch.cuda.is_bf16_supported():
+        if (
+            settings.get("prefer_bf16")
+            and device == "cuda"
+            and torch.cuda.is_bf16_supported()
+        ):
             dtype = torch.bfloat16
         if settings.get("fp16_variant"):
             folder = Path(source)
@@ -197,6 +204,9 @@ def load_model(config):
         pipe = DiffusionPipeline.from_pretrained(
             source, torch_dtype=dtype, **options
         ).to(device)
+        if settings.get("vae_tiling"):
+            pipe.vae.enable_tiling()
+            send("log", message="Video decoder uses spatial tiles.")
         pipe.set_progress_bar_config(disable=True)
 
         def infer(req):
@@ -326,6 +336,8 @@ def load_model(config):
 
 def main():
     config = json.loads(sys.stdin.readline())
+    if config.get("directory"):
+        os.chdir(Path(config["directory"]).expanduser())
     if config["op"] == "probe":
         send("probe", info=probe())
         return
