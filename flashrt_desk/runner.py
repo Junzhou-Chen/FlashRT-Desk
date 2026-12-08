@@ -21,20 +21,20 @@ REQUIRES = {
 }
 GUIDE = [
     (
-        "连接远程设备",
-        "在设备管理中添加 SSH 设备。填写本机可用的 SSH 主机别名和远端 Python 路径，点击检测环境。跳板机可以在 SSH 配置中通过 ProxyJump 设置。",
+        "Connect to a remote device",
+        "Open Devices and choose Add device. Select Remote SSH, then enter the SSH host alias and the Python interpreter path on the remote machine. Choose Check environment to test the connection. For a jump host, set ProxyJump in your local SSH config.",
     ),
     (
-        "准备模型权重",
-        "新建部署时可填写 Hugging Face 模型标识或设备上的模型绝对路径。首次从模型库加载需要网络和可用磁盘，也可以启用仅使用本地缓存。",
+        "Load model weights",
+        "Start a new deployment with a Hugging Face model ID or an absolute path to weights on the target device. Downloads need network access and disk space. To run offline, select Use only local weights or cached files.",
     ),
     (
-        "选择运行环境",
-        "在设备管理中填写已经安装 PyTorch 和模型依赖的 Python 解释器。自动模式优先使用可用的 CUDA、ROCm 或 Apple MPS，最后使用 CPU。",
+        "Choose a Python environment",
+        "In Devices, enter the path to a Python interpreter with PyTorch and the model dependencies installed. Automatic backend selection uses an available CUDA, ROCm or Apple MPS accelerator and falls back to the CPU.",
     ),
     (
-        "验证和停止服务",
-        "打开部署详情，在测试推理中提交输入并查看输出。在详情中停止服务可以释放该进程占用的内存。部署记录和日志会保留。",
+        "Test and stop a service",
+        "Open the deployment, enter a prompt or upload an image, then select Run test to see the output. Select Stop service to release the worker's memory. You can find the run and its logs in Deployments.",
     ),
 ]
 
@@ -72,16 +72,30 @@ def probe(accelerators=True):
 
 
 def terms(value):
-    text = value.lower()
+    stop_words = {
+        "a",
+        "an",
+        "and",
+        "do",
+        "for",
+        "how",
+        "i",
+        "in",
+        "is",
+        "of",
+        "the",
+        "to",
+    }
     return Counter(
-        re.findall(r"[a-z0-9]+|[\u3400-\u9fff]", text)
-        + re.findall(r"(?=([\u3400-\u9fff]{2}))", text)
+        word
+        for word in re.findall(r"[a-z0-9]+", value.lower())
+        if word not in stop_words
     )
 
 
 def retrieve(text):
     query = terms(text)
-    documents = [terms(title + title + body) for title, body in GUIDE]
+    documents = [terms(" ".join((title, title, body))) for title, body in GUIDE]
 
     def score(vector):
         return sum(
@@ -92,7 +106,9 @@ def retrieve(text):
 
     index = max(range(len(GUIDE)), key=lambda i: score(documents[i]))
     if not score(documents[index]):
-        return {"text": "指南中没有匹配条目。可以尝试搜索设备、权重或服务。"}
+        return {
+            "text": "No matching guide entry. Try searching for a device, weights or a service."
+        }
     return {"text": GUIDE[index][0] + "\n\n" + GUIDE[index][1]}
 
 
@@ -102,7 +118,7 @@ def picture(data):
     blob = base64.b64decode(data, validate=True)
     with Image.open(io.BytesIO(blob)) as im:
         if im.width * im.height > 16000000:
-            raise ValueError("图片超过 1600 万像素")
+            raise ValueError("The image exceeds 16 megapixels.")
         return im.convert("RGB")
 
 
@@ -112,7 +128,9 @@ def load_model(config):
     info = probe(accelerators=adapter != "search")
     missing = [p for p in REQUIRES[adapter] if not info["packages"][p]]
     if missing:
-        raise RuntimeError("所选 Python 环境缺少 " + ", ".join(missing))
+        raise RuntimeError(
+            "Missing packages in the selected Python environment: " + ", ".join(missing)
+        )
     choices = info["devices"]
     target = config["target"]
     if target == "auto":
@@ -120,8 +138,10 @@ def load_model(config):
             (k for k in ("cuda", "rocm", "mps", "cpu") if k in choices), "cpu"
         )
     if target not in choices:
-        raise ValueError("运行环境中不可用的计算设备：" + target)
-    send("log", message=f"计算设备：{target} · {choices[target]}")
+        raise ValueError(
+            "This environment cannot use the selected compute backend: " + target
+        )
+    send("log", message=f"Compute device: {target} · {choices[target]}")
     if adapter == "search":
         return lambda req: retrieve(req["text"]), target
     import torch
@@ -129,7 +149,7 @@ def load_model(config):
     device = "cuda" if target == "rocm" else target
     dtype = torch.float32 if device == "cpu" else torch.float16
     opts = {"local_files_only": config["offline"]}
-    send("log", message="正在加载 " + source)
+    send("log", message="Loading " + source)
     if adapter == "diffusion":
         from diffusers import AutoPipelineForText2Image
 

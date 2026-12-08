@@ -35,7 +35,7 @@ def instance_lock(path, reopen):
             webbrowser.open(f"http://127.0.0.1:{port}")
             raise SystemExit(0)
         raise SystemExit(
-            "此数据目录已有工作台在运行。请打开现有窗口，或使用 --data 指定其他目录。"
+            "A workbench is already using this data directory. Open its window or choose another directory with --data."
         )
     return handle
 
@@ -56,7 +56,7 @@ def main():
         try:
             server = Server(args.port, desk)
         except OSError as exc:
-            cli.exit(1, f"无法启动本地服务：{exc}\n")
+            cli.exit(1, f"Could not start the local service: {exc}\n")
         url = f"http://127.0.0.1:{server.server_port}"
         (args.data / "instance.port").write_text(str(server.server_port))
         print(url, flush=True)
@@ -72,7 +72,7 @@ def main():
                 except ImportError:
                     cli.exit(
                         1,
-                        '原生窗口需要安装桌面依赖：python -m pip install ".[desktop]"\n',
+                        'Install the desktop dependencies to open a native window: python -m pip install ".[desktop]"\n',
                     )
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 try:

@@ -51,28 +51,28 @@ function icon(name, size = 18) {
   );
 }
 const names = {
-  home: "部署总览",
-  models: "模型库",
-  devices: "设备管理",
-  runs: "部署记录",
+  home: "Overview",
+  models: "Model library",
+  devices: "Devices",
+  runs: "Deployments",
 };
 const statusName = {
-  starting: "启动中",
-  ready: "运行中",
-  stopped: "已停止",
-  failed: "启动失败",
+  starting: "Starting",
+  ready: "Running",
+  stopped: "Stopped",
+  failed: "Failed",
 };
 const meta = {
-  chat: ["chat", "文本对话"],
-  vision: ["image", "视觉问答"],
-  classify: ["image", "图像分类"],
-  diffusion: ["spark", "图像生成"],
-  search: ["book", "文档检索"],
+  chat: ["chat", "Chat"],
+  vision: ["image", "Visual question answering"],
+  classify: ["image", "Image classification"],
+  diffusion: ["spark", "Image generation"],
+  search: ["book", "Guide search"],
 };
 let state = { devices: [], models: [], jobs: [] },
   page = "home",
   jobId = "",
-  filter = "全部",
+  filter = "All",
   search = "",
   online = false,
   polling = false,
@@ -101,7 +101,7 @@ async function api(path, data) {
         },
   );
   const body = await result.json();
-  if (!result.ok) throw Error(body.error || "请求失败");
+  if (!result.ok) throw Error(body.error || "Request failed");
   return body;
 }
 function nav(p, id = "") {
@@ -143,6 +143,8 @@ function frame() {
   const item = (key, symbol) =>
     '<a href="#' +
     key +
+    '" aria-label="' +
+    names[key] +
     '" class="navitem ' +
     (page === key ? "selected" : "") +
     '" ' +
@@ -153,24 +155,24 @@ function frame() {
     names[key] +
     "</span></a>";
   $("#rail").innerHTML =
-    '<a class="brand" href="#home"><img src="/assets/mark.svg" width="32" height="32" alt=""><span>FlashRT <b>Desk</b></span></a><div class="railbody"><div class="navcap">工作空间</div><nav>' +
+    '<a class="brand" href="#home"><img src="/assets/mark.svg" width="32" height="32" alt=""><span>FlashRT <b>Desk</b></span></a><div class="railbody"><div class="navcap">Workspace</div><nav>' +
     item("home", "grid") +
     item("runs", "layers") +
-    '</nav><div class="navcap second">资源</div><nav>' +
+    '</nav><div class="navcap second">Resources</div><nav>' +
     item("models", "cube") +
     item("devices", "cpu") +
     '</nav></div><div class="railfoot"><span class="appicon">' +
     icon("terminal", 17) +
-    "</span><div><strong>本地工作台</strong><small>FlashRT Desk · v0.1.0</small></div></div>";
+    "</span><div><strong>Local workspace</strong><small>FlashRT Desk · v0.1.0</small></div></div>";
   $("#top").innerHTML =
     '<span class="crumb">' +
     icon("folder", 16) +
-    " 工作空间 <em>/</em> <strong>" +
+    " Workspace <em>/</em> <strong>" +
     names[page] +
     '</strong></span><span class="connection ' +
     (online ? "" : "off") +
     '"><i></i>' +
-    (online ? "控制服务在线" : "连接中断") +
+    (online ? "Service online" : "Disconnected") +
     "</span>";
 }
 function section(title, link, act) {
@@ -208,7 +210,7 @@ function cards(models) {
         '</span><div class="cardbottom"><span>' +
         esc(
           m.adapter === "search"
-            ? "Python 内置"
+            ? "Built-in Python"
             : m.adapter === "diffusion"
               ? "Diffusers"
               : "Transformers",
@@ -221,30 +223,29 @@ function cards(models) {
 }
 function hero() {
   return (
-    '<section class="hero"><div class="hero-copy"><h1>模型部署工作台<span>.</span></h1><p>选择模型和设备，在自己的硬件上运行推理。</p><div class="actions">' +
-    button("新建部署", "deploy", "primary", "plus") +
-    '<a href="#models" class="btn ghost">浏览模型库 ' +
+    '<section class="hero"><div class="hero-copy"><h1>Model deployment<span>.</span></h1><p>Choose a model and run it on your own hardware.</p><div class="actions">' +
+    button("New deployment", "deploy", "primary", "plus") +
+    '<a href="#models" class="btn ghost">Browse models ' +
     icon("arrow", 15) +
     '</a></div></div><div class="hero-art"><img src="/assets/compute.jpg" alt="" fetchpriority="high"></div></section>'
   );
 }
 function stats() {
   const entries = [
-    ["cpu", "已接入设备", state.devices.length, "台", "devices"],
+    ["cpu", "Registered devices", state.devices.length, "devices"],
     [
       "activity",
-      "运行中服务",
+      "Running services",
       state.jobs.filter((j) => j.status === "ready").length,
-      "个",
       "runs",
     ],
-    ["cube", "已注册模型", state.models.length, "个", "models"],
+    ["cube", "Registered models", state.models.length, "models"],
   ];
   return (
     '<div class="stats">' +
     entries
       .map(
-        ([i, n, v, u, p]) =>
+        ([i, n, v, p]) =>
           '<a href="#' +
           p +
           '" class="stat"><span class="stat-icon">' +
@@ -253,9 +254,7 @@ function stats() {
           n +
           "</span><strong>" +
           v +
-          " <small>" +
-          u +
-          "</small></strong></div>" +
+          "</strong></div>" +
           icon("chevron", 15) +
           "</a>",
       )
@@ -268,12 +267,12 @@ function jobList(rows) {
     return (
       '<div class="empty"><span class="emptyicon">' +
       icon("layers", 23) +
-      "</span><div><strong>暂无部署记录</strong><p>可以先运行内置的 Desk Guide，体验一次离线部署。</p></div>" +
-      button("试用 Desk Guide", "deploy", "secondary", "", "desk-guide") +
+      "</span><div><strong>No deployments yet</strong><p>Try Desk Guide to run your first deployment offline.</p></div>" +
+      button("Try Desk Guide", "deploy", "secondary", "", "desk-guide") +
       "</div>"
     );
   return (
-    '<div class="tablewrap"><table><thead><tr><th>模型</th><th>设备</th><th>状态</th><th>创建时间</th><th></th></tr></thead><tbody>' +
+    '<div class="tablewrap"><table><thead><tr><th>Model</th><th>Device</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>' +
     rows
       .map(
         (j) =>
@@ -285,7 +284,7 @@ function jobList(rows) {
           badge(j.status) +
           '</td><td class="mono">' +
           esc(
-            new Date(j.created * 1000).toLocaleString("zh-CN", {
+            new Date(j.created * 1000).toLocaleString("en-US", {
               month: "2-digit",
               day: "2-digit",
               hour: "2-digit",
@@ -294,7 +293,7 @@ function jobList(rows) {
           ) +
           '</td><td><a href="#runs/' +
           j.id +
-          '">详情 →</a></td></tr>',
+          '">Details →</a></td></tr>',
       )
       .join("") +
     "</tbody></table></div>"
@@ -315,18 +314,18 @@ function home() {
   return (
     hero() +
     stats() +
-    section("模型库", "查看全部", "models") +
+    section("Model library", "View all", "models") +
     '<div class="cards featured">' +
     cards(state.models.slice(0, 3)) +
     "</div>" +
-    section("最近部署", "查看记录", "runs") +
+    section("Recent deployments", "View history", "runs") +
     jobList(state.jobs.slice(0, 4))
   );
 }
 function catalog() {
   let visible = state.models.filter(
     (m) =>
-      (filter === "全部" || m.kind === filter) &&
+      (filter === "All" || m.kind === filter) &&
       (m.name + " " + m.author + " " + m.source)
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -335,18 +334,18 @@ function catalog() {
     '<div class="cards catalog">' +
     cards(visible) +
     "</div>" +
-    (!visible.length ? '<div class="empty">没有匹配的模型。</div>' : "")
+    (!visible.length ? '<div class="empty">No matching models.</div>' : "")
   );
 }
 function models() {
   return (
     title(
-      "模型库",
-      "选择已有模型，或注册使用相同推理接口的自定义模型。",
-      button("导入模型", "import", "primary", "plus"),
+      "Model library",
+      "Choose a model or import one that works with an available adapter.",
+      button("Import model", "import", "primary", "plus"),
     ) +
     '<div class="toolbar"><div class="filters">' +
-    ["全部", ...new Set(state.models.map((m) => m.kind))]
+    ["All", ...new Set(state.models.map((m) => m.kind))]
       .map(
         (k) =>
           '<button class="' +
@@ -360,7 +359,7 @@ function models() {
       .join("") +
     '</div><label class="search">' +
     icon("search", 16) +
-    '<input id="query" placeholder="搜索模型" value="' +
+    '<input id="query" placeholder="Search models" value="' +
     esc(search) +
     '"></label></div><div id="catalog">' +
     catalog() +
@@ -370,9 +369,9 @@ function models() {
 function devices() {
   return (
     title(
-      "设备管理",
-      "连接本机 Python 环境或已有的 SSH 主机。",
-      button("添加设备", "device", "primary", "plus"),
+      "Devices",
+      "Connect a local Python environment or a remote host over SSH.",
+      button("Add device", "device", "primary", "plus"),
     ) +
     '<div class="devicegrid">' +
     state.devices
@@ -381,20 +380,20 @@ function devices() {
           '<article class="devicecard"><div class="cardtop"><span class="devlogo">' +
           icon(d.kind === "local" ? "monitor" : "server", 22) +
           '</span><span class="kind">' +
-          (d.kind === "local" ? "本机" : "SSH") +
+          (d.kind === "local" ? "Local" : "SSH") +
           "</span></div><h3>" +
           esc(d.name) +
           '</h3><p class="muted">' +
-          esc(d.host || "本地 Python 环境") +
-          "</p><dl><dt>解释器</dt><dd>" +
+          esc(d.host || "Local Python environment") +
+          "</p><dl><dt>Interpreter</dt><dd>" +
           esc(d.python) +
-          "</dd><dt>计算设备</dt><dd>" +
+          "</dd><dt>Compute device</dt><dd>" +
           esc(
             d.info?.devices
               ? Object.values(d.info.devices).join(" · ")
-              : "尚未检测",
+              : "Not checked yet",
           ) +
-          "</dd><dt>系统</dt><dd>" +
+          "</dd><dt>System</dt><dd>" +
           esc(
             d.info?.system
               ? d.info.system +
@@ -408,7 +407,7 @@ function devices() {
           (d.info?.error
             ? '<p class="error">' + esc(d.info.error) + "</p>"
             : "") +
-          button("检测环境", "probe", "secondary", "refresh", d.id) +
+          button("Check environment", "probe", "secondary", "refresh", d.id) +
           "</article>",
       )
       .join("") +
@@ -418,9 +417,9 @@ function devices() {
 function deploymentForm(id = "", previous = null) {
   const m = modelOf(id) || state.models[0];
   modal(
-    "新建部署",
-    "选择模型、运行设备和加载方式。",
-    '<label>模型<select name="model">' +
+    "New deployment",
+    "Choose a model, a device and a source for its weights.",
+    '<label>Model<select name="model" aria-label="Model">' +
       state.models
         .map(
           (x) =>
@@ -435,7 +434,7 @@ function deploymentForm(id = "", previous = null) {
             "</option>",
         )
         .join("") +
-      '</select></label><label>运行设备<select name="device">' +
+      '</select></label><label>Device<select name="device" aria-label="Device">' +
       state.devices
         .map(
           (d) =>
@@ -446,16 +445,16 @@ function deploymentForm(id = "", previous = null) {
             ">" +
             esc(d.name) +
             " · " +
-            esc(d.kind === "local" ? "本机" : "SSH") +
+            esc(d.kind === "local" ? "Local" : "SSH") +
             "</option>",
         )
         .join("") +
-      '</select></label><div id="requirements"></div><label>计算后端<select name="target"></select></label><label class="source">模型标识或设备上的权重路径<input name="source" value="' +
+      '</select></label><div id="requirements"></div><label>Compute backend<select name="target" aria-label="Compute backend"></select></label><label class="source">Model ID or weights path on the device<input name="source" value="' +
       esc(previous?.source || m.source) +
       '" required></label><label class="check"><input name="offline" type="checkbox" ' +
       (previous?.offline ? "checked" : "") +
-      ">仅使用本地权重或已缓存的文件</label>",
-    "启动部署",
+      ">Use only local weights or cached files</label>",
+    "Start deployment",
     async (f) => {
       const j = await api("deployments", {
         model: f.model.value,
@@ -493,7 +492,7 @@ function deploymentForm(id = "", previous = null) {
           (v === target ? "selected" : "") +
           ">" +
           {
-            auto: "自动选择",
+            auto: "Automatic",
             cpu: "CPU",
             cuda: "NVIDIA CUDA",
             rocm: "AMD ROCm",
@@ -512,16 +511,16 @@ function deploymentForm(id = "", previous = null) {
       "<span>" +
       esc(
         core
-          ? "内置检索示例使用 CPU，无需额外依赖。"
+          ? "Desk Guide runs on the CPU using the Python standard library."
           : info?.error
-            ? "上次环境检测失败，请到设备管理中重新检测。"
+            ? "The last environment check failed. Open Devices to try again."
             : missing.length
-              ? "此环境缺少 " +
-                missing.join("、") +
-                "。可在设备管理中添加已准备好的 Python 环境。"
+              ? "Missing packages: " +
+                missing.join(", ") +
+                ". Open Devices to add a Python environment with these packages."
               : info?.devices
-                ? "上次检测到 " + Object.values(info.devices).join("、")
-                : "尚未检测此设备，启动时会检查可用后端及模型依赖。",
+                ? "Last detected: " + Object.values(info.devices).join(", ")
+                : "The worker will check available backends and packages when it starts.",
       ) +
       "</span></div>";
   };
@@ -538,12 +537,12 @@ function modal(heading, desc, fields, submit, handle) {
     heading +
     "</h2><p>" +
     desc +
-    '</p></div><button class="iconbtn" type="button" data-act="dismiss" aria-label="关闭">' +
+    '</p></div><button class="iconbtn" type="button" data-act="dismiss" aria-label="Close">' +
     icon("close") +
     '</button></div><div class="fields">' +
     fields +
     '</div><p class="error formerror" role="alert"></p><footer>' +
-    button("取消", "dismiss") +
+    button("Cancel", "dismiss") +
     '<button type="submit" class="btn primary">' +
     submit +
     icon("arrow", 15) +
@@ -568,10 +567,10 @@ function modal(heading, desc, fields, submit, handle) {
 }
 function deviceForm() {
   modal(
-    "添加设备",
-    "可为同一台电脑添加多个独立的 Python 环境。",
-    '<label>名称<input name="name" placeholder="例如：实验室工作站" required maxlength="60"></label><label>连接方式<select name="kind"><option value="ssh">远程 SSH</option><option value="local">本机 Python 环境</option></select></label><label id="hostfield">SSH 主机<input name="host" placeholder="主机别名或 user@host" required></label><label>Python 解释器<input name="python" value="python3" required></label><p class="formnote">SSH 使用本机已配置的密钥和 known_hosts。跳板机可写入 SSH 配置的 ProxyJump。</p>',
-    "保存设备",
+    "Add device",
+    "You can register a separate device entry for each Python environment.",
+    '<label>Name<input name="name" placeholder="e.g. Lab workstation" required maxlength="60"></label><label>Connection<select name="kind" aria-label="Connection"><option value="ssh">Remote SSH</option><option value="local">Local Python environment</option></select></label><label id="hostfield">SSH host<input name="host" placeholder="Host alias or user@host" required></label><label>Python interpreter<input name="python" value="python3" required></label><p class="formnote">SSH uses your local keys and known_hosts file. For a jump host, set ProxyJump in your SSH config.</p>',
+    "Save device",
     async (f) => {
       const d = await api("devices", {
         name: f.name.value,
@@ -593,10 +592,10 @@ function deviceForm() {
 }
 function importForm() {
   modal(
-    "导入模型",
-    "注册后可在部署时选择运行设备。",
-    '<label>显示名称<input name="name" required maxlength="80" placeholder="我的模型"></label><label>推理接口<select name="adapter"><option value="chat">文本对话 · Transformers CausalLM</option><option value="vision">视觉问答 · SmolVLM 兼容接口</option><option value="classify">图像分类 · Transformers</option><option value="diffusion">文生图 · SDXL Turbo 兼容接口</option></select></label><label>模型标识或权重绝对路径<input name="source" required placeholder="组织名/模型名"></label>',
-    "导入模型",
+    "Import model",
+    "Choose the device when you deploy the model.",
+    '<label>Display name<input name="name" required maxlength="80" placeholder="My model"></label><label>Model adapter<select name="adapter" aria-label="Model adapter"><option value="chat">Chat · Transformers CausalLM</option><option value="vision">Visual question answering · SmolVLM-compatible</option><option value="classify">Image classification · Transformers</option><option value="diffusion">Text to image · SDXL Turbo-compatible</option></select></label><label>Model ID or absolute weights path<input name="source" required placeholder="organization/model-name"></label>',
+    "Import model",
     async (f) => {
       await api("models", {
         name: f.name.value,
@@ -604,11 +603,11 @@ function importForm() {
         source: f.source.value,
       });
       return () => {
-        filter = "全部";
+        filter = "All";
         search = "";
         nav("models");
         render();
-        notify("模型已导入");
+        notify("Model imported");
       };
     },
   );
@@ -619,12 +618,16 @@ async function probe(id) {
   );
   if (b) {
     b.disabled = true;
-    b.textContent = "正在检测…";
+    b.textContent = "Checking…";
   }
   try {
     const d = await api("devices/" + id + "/probe", {});
     await refresh(true);
-    notify(d.info.error ? "检测失败，请查看设备详情" : "设备检测完成");
+    notify(
+      d.info.error
+        ? "Environment check failed. See the device details."
+        : "Environment check complete",
+    );
   } catch (err) {
     notify(err.message);
   } finally {
@@ -636,22 +639,22 @@ function detail(j) {
     d = deviceOf(j.device),
     needsImage = ["classify", "vision"].includes(m.adapter);
   return (
-    '<a class="back" href="#runs">← 返回部署记录</a>' +
+    '<a class="back" href="#runs">← Back to deployments</a>' +
     title(
       esc(m.name),
       esc(d.name) + " · " + esc(j.actual || j.target) + " · " + esc(j.source),
       active(j)
-        ? button("停止服务", "stop", "secondary", "stop", j.id)
-        : button("重新部署", "retry", "primary", "refresh", j.id),
+        ? button("Stop service", "stop", "secondary", "stop", j.id)
+        : button("Redeploy", "retry", "primary", "refresh", j.id),
     ) +
-    '<div class="detailgrid"><section class="panel"><div class="panhead"><h2>测试推理</h2>' +
+    '<div class="detailgrid"><section class="panel"><div class="panhead"><h2>Test inference</h2>' +
     badge(j.status) +
     '</div><form id="infer"><div class="fields">' +
     (needsImage
-      ? '<label>输入图片<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>'
+      ? '<label>Input image<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" required></label>'
       : "") +
     (m.adapter !== "classify"
-      ? '<label>输入内容<textarea name="text" rows="4" required maxlength="8192">' +
+      ? '<label>Prompt<textarea name="text" rows="4" required maxlength="8192">' +
         esc(m.example) +
         "</textarea></label>"
       : "") +
@@ -659,7 +662,7 @@ function detail(j) {
     (j.status !== "ready" ? "disabled" : "") +
     ">" +
     icon("play", 14) +
-    '运行测试</button></form><div id="answer" aria-live="polite"></div></section><section class="panel"><div class="panhead"><h2>运行日志</h2>' +
+    'Run test</button></form><div id="answer" aria-live="polite"></div></section><section class="panel"><div class="panhead"><h2>Logs</h2>' +
     icon("terminal") +
     "</div>" +
     (j.error ? '<p class="error">' + esc(j.error) + "</p>" : "") +
@@ -675,7 +678,7 @@ function logs(j) {
       (l) =>
         "<div><time>" +
         esc(
-          new Date(l.stamp * 1000).toLocaleTimeString("zh-CN", {
+          new Date(l.stamp * 1000).toLocaleTimeString("en-US", {
             hour12: false,
           }),
         ) +
@@ -690,14 +693,14 @@ async function infer(e) {
   const f = e.target,
     b = f.querySelector("button");
   b.disabled = true;
-  b.textContent = "推理中…";
+  b.textContent = "Running…";
   const key = jobId,
     el = $("#answer");
   el.textContent = "";
   try {
     const file = f.elements.photo?.files[0];
     if (file && file.size > 6 * 1024 * 1024)
-      throw Error("请选择小于 6 MB 的图片");
+      throw Error("Choose an image of 6 MB or less.");
     const image = file
       ? await new Promise((res, rej) => {
           const r = new FileReader();
@@ -712,11 +715,11 @@ async function infer(e) {
     });
     if (jobId !== key) return;
     el.innerHTML =
-      '<div class="answerhead">推理结果 <span>' +
+      '<div class="answerhead">Output <span>' +
       out.elapsed_ms +
       " ms</span></div>" +
       (out.output.image
-        ? '<img class="resultimg" alt="生成结果" src="data:image/png;base64,' +
+        ? '<img class="resultimg" alt="Generated image" src="data:image/png;base64,' +
           esc(out.output.image) +
           '">'
         : out.output.labels
@@ -737,7 +740,7 @@ async function infer(e) {
     el.textContent = err.message;
   } finally {
     b.disabled = activeDetail?.status !== "ready";
-    b.innerHTML = icon("play", 14) + "运行测试";
+    b.innerHTML = icon("play", 14) + "Run test";
   }
 }
 function render() {
@@ -752,11 +755,11 @@ function render() {
           : jobId
             ? activeDetail
               ? detail(activeDetail)
-              : "<p>正在读取部署记录…</p>"
+              : "<p>Loading deployment…</p>"
             : title(
-                "部署记录",
-                "查看各设备上的服务和运行日志。",
-                button("新建部署", "deploy", "primary", "plus"),
+                "Deployments",
+                "View services and logs across your devices.",
+                button("New deployment", "deploy", "primary", "plus"),
               ) + jobList(state.jobs);
   if ($("#infer")) $("#infer").onsubmit = infer;
   if ($("#query"))
@@ -775,8 +778,8 @@ async function refresh(force = false) {
     frame();
     if (!state.models.length)
       $("#main").innerHTML =
-        '<div class="empty">无法连接本地服务。' +
-        button("重试", "refresh") +
+        '<div class="empty">Could not reach the local service. ' +
+        button("Retry", "refresh") +
         "</div>";
     return;
   }

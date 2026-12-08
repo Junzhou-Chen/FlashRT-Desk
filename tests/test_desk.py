@@ -39,11 +39,11 @@ class DeploymentTest(unittest.TestCase):
         with self.assertRaises(Problem) as duplicate:
             self.desk.deploy(self.config)
         self.assertEqual(duplicate.exception.status, 409)
-        answer = self.desk.infer(job, {"text": "如何连接远程设备？"})
+        answer = self.desk.infer(job, {"text": "How do I connect to a remote device?"})
         self.assertIn("SSH", answer["output"]["text"])
         self.assertEqual(self.desk.stop(job)["status"], "stopped")
         with self.assertRaises(Problem):
-            self.desk.infer(job, {"text": "如何连接远程设备？"})
+            self.desk.infer(job, {"text": "How do I connect to a remote device?"})
         another = self.desk.deploy(self.config)["id"]
         self.assertNotEqual(another, job)
         self.assertTrue(self.desk.detail(job)["logs"])
@@ -72,13 +72,24 @@ class DeploymentTest(unittest.TestCase):
         custom = self.desk.add_model(
             {"name": "Compatible Chat", "source": "/weights", "adapter": "chat"}
         )
+        previous_card = dict(
+            custom,
+            kind="Legacy category",
+            example="Legacy prompt",
+            author="Legacy adapter",
+        )
+        self.desk.write(
+            "UPDATE models SET card=? WHERE id=?",
+            (json.dumps(previous_card), custom["id"]),
+        )
         key = self.desk.deploy(self.config)["id"]
         self.wait_for(key, "ready")
         self.desk.close()
         self.desk.write("UPDATE jobs SET status='ready' WHERE id=?", (key,))
         self.desk.db.close()
         self.desk = Desk(self.directory)
-        self.assertEqual(self.desk.model(custom["id"])["source"], "/weights")
+        self.assertEqual(self.desk.model(custom["id"]), custom)
+        self.assertIn(custom, self.desk.state()["models"])
         self.assertEqual(self.desk.detail(key)["status"], "stopped")
         self.assertTrue(self.desk.detail(key)["logs"])
 

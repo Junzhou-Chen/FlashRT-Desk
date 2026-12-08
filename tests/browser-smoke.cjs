@@ -39,28 +39,38 @@ async function main() {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(address);
-    await page.getByRole("button", { name: "试用 Desk Guide" }).click();
-    await page.getByRole("button", { name: "启动部署" }).click();
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await page.getByRole("button", { name: "Try Desk Guide" }).click();
+    assert.equal(
+      await page.getByLabel("Model", { exact: true }).inputValue(),
+      "desk-guide",
+    );
+    await page.getByRole("button", { name: "Start deployment" }).click();
     await page.locator("#infer button:enabled").click();
     await page.locator("#answer p").waitFor();
-    assert.match(await page.locator("#answer").innerText(), /SSH/);
+    assert.match(
+      await page.locator("#answer").innerText(),
+      /Connect to a remote device/,
+    );
+    assert.match(await page.locator("#logs").innerText(), /Model ready/);
     const first = page.url();
-    await page.getByRole("button", { name: "停止服务" }).click();
-    await page.getByRole("button", { name: "重新部署" }).click();
-    await page.getByRole("button", { name: "启动部署" }).click();
+    await page.getByRole("button", { name: "Stop service" }).click();
+    await page.getByRole("button", { name: "Redeploy" }).click();
+    await page.getByRole("button", { name: "Start deployment" }).click();
     await page.locator("#infer button:enabled").waitFor();
     assert.notEqual(page.url(), first);
     await page.locator('a.navitem[href="#models"]').click();
-    await page.getByRole("button", { name: "导入模型" }).click();
+    await page.getByRole("button", { name: "Import model" }).click();
     await page.locator("dialog input[name=name]").fill("Example model");
     await page.locator("dialog input[name=source]").fill("example/chat");
     await page.locator("dialog button[type=submit]").click();
     await page.getByText("Example model", { exact: true }).waitFor();
-    await page.getByPlaceholder("搜索模型").fill("Example model");
+    await page.getByPlaceholder("Search models").fill("Example model");
     assert.equal(await page.locator(".model-card").count(), 1);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(address);
-    await page.getByRole("button", { name: "新建部署" }).click();
+    await page.getByRole("link", { name: "Devices", exact: true }).waitFor();
+    await page.getByRole("button", { name: "New deployment" }).click();
     await page.locator("dialog[open]").waitFor();
     assert.ok(
       await page.evaluate(

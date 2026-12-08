@@ -17,6 +17,9 @@ from .runner import REQUIRES
 HERE = Path(__file__).parent
 CATALOG = json.loads((HERE / "catalog.json").read_text())
 MODELS = {item["id"]: item for item in CATALOG}
+IMPORT_TEMPLATES = {
+    item["adapter"]: item for item in CATALOG if item["adapter"] != "search"
+}
 ACTIVE = ("starting", "ready")
 HOST = re.compile(r"(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*")
 PYTHON = re.compile(r"python(?:w|[0-9]+(?:\.[0-9]+)*)?(?:\.exe)?", re.I)
@@ -32,6 +35,19 @@ def token():
     return uuid.uuid4().hex[:16]
 
 
+def imported_card(record):
+    template = IMPORT_TEMPLATES[record["adapter"]]
+    return dict(
+        template,
+        id=record["id"],
+        name=record["name"],
+        source=record["source"],
+        author="Custom model",
+        description=record["source"],
+        mark=record["name"][0].upper(),
+    )
+
+
 def string(data, name, length=200, optional=False):
     value = data.get(name, "")
     if (
@@ -40,18 +56,18 @@ def string(data, name, length=200, optional=False):
         or "\x00" in value
         or (not optional and not value.strip())
     ):
-        raise Problem("请检查字段 " + name)
+        raise Problem("Invalid field: " + name)
     return value.strip()
 
 
 def interpreter(value):
     name = re.split(r"[\\/]", value)[-1]
     if not PYTHON.fullmatch(name) or any(ord(c) < 32 for c in value):
-        raise Problem("请填写 Python 解释器名称或绝对路径")
+        raise Problem("Enter a Python interpreter name or an absolute path.")
     if value != name and not (
         value.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", value)
     ):
-        raise Problem("Python 路径需要使用绝对路径")
+        raise Problem("Use an absolute path for the Python interpreter.")
     return value
 
 
@@ -124,11 +140,12 @@ class Desk:
             """
             )
             self.db.execute(
-                "INSERT OR IGNORE INTO devices VALUES ('local','本机','local','',?,NULL,NULL)",
+                "INSERT INTO devices VALUES ('local','This computer','local','',?,NULL,NULL) "
+                "ON CONFLICT(id) DO UPDATE SET name=excluded.name WHERE devices.name != excluded.name",
                 (sys.executable,),
             )
             self.db.execute(
-                "UPDATE jobs SET status='stopped',error='上次工作台已关闭，服务需要重新启动' WHERE status IN ('starting','ready')"
+                "UPDATE jobs SET status='stopped',error='The previous workbench session ended. Redeploy to start the service again.' WHERE status IN ('starting','ready')"
             )
 
     def rows(self, sql, values=()):
@@ -142,7 +159,7 @@ class Desk:
     def device(self, key):
         rows = self.rows("SELECT * FROM devices WHERE id=?", (key,))
         if not rows:
-            raise Problem("设备不存在", 404)
+            raise Problem("Device not found.", 404)
         return self.unpack(rows[0])
 
     @staticmethod
@@ -156,7 +173,7 @@ class Desk:
             models=[
                 *CATALOG,
                 *(
-                    json.loads(r["card"])
+                    imported_card(json.loads(r["card"]))
                     for r in self.rows("SELECT card FROM models ORDER BY rowid")
                 ),
             ],
@@ -172,45 +189,35 @@ class Desk:
             return MODELS[key]
         rows = self.rows("SELECT card FROM models WHERE id=?", (key,))
         if not rows:
-            raise Problem("未注册的模型", 404)
-        return json.loads(rows[0]["card"])
+            raise Problem("Model not registered.", 404)
+        return imported_card(json.loads(rows[0]["card"]))
 
     def add_model(self, data):
         adapter = string(data, "adapter")
-        template = next(
-            (m for m in CATALOG if m["adapter"] == adapter and adapter != "search"),
-            None,
-        )
-        if template is None:
-            raise Problem("不支持的模型适配器")
+        if adapter not in IMPORT_TEMPLATES:
+            raise Problem("Unsupported model adapter.")
         name, source = string(data, "name", 80), string(data, "source", 700)
-        item = dict(
-            template,
-            id=token(),
-            name=name,
-            source=source,
-            author="自定义模型",
-            description=source,
-            mark=name[0].upper(),
-        )
-        self.write("INSERT INTO models VALUES(?,?)", (item["id"], json.dumps(item)))
-        return item
+        record = dict(id=token(), name=name, source=source, adapter=adapter)
+        self.write("INSERT INTO models VALUES(?,?)", (record["id"], json.dumps(record)))
+        return imported_card(record)
 
     def add_device(self, data):
         name = string(data, "name", 60)
         kind = data.get("kind")
         if kind not in ("ssh", "local"):
-            raise Problem("设备类型无效")
+            raise Problem("Invalid device type.")
         host = string(data, "host") if kind == "ssh" else ""
         if host and not HOST.fullmatch(host):
-            raise Problem("请输入 SSH 别名或 user@host")
+            raise Problem("Enter an SSH host alias or user@host.")
         py = interpreter(string(data, "python", 500))
         with self.lock:
             if self.rows(
                 "SELECT id FROM devices WHERE kind=? AND host=? AND python=?",
                 (kind, host, py),
             ):
-                raise Problem("这个设备环境已存在", 409)
+                raise Problem(
+                    "This device and interpreter are already registered.", 409
+                )
             key = token()
             self.write(
                 "INSERT INTO devices VALUES (?,?,?,?,?,NULL,NULL)",
@@ -237,7 +244,7 @@ class Desk:
             if not msg:
                 raise ValueError(
                     (msgs[-1].get("message") if msgs else done.stderr[-1000:])
-                    or "设备未返回环境信息"
+                    or "The device returned no environment information."
                 )
             info = msg["info"]
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
@@ -264,7 +271,7 @@ class Desk:
     def detail(self, key):
         rows = self.rows("SELECT * FROM jobs WHERE id=?", (key,))
         if not rows:
-            raise Problem("部署不存在", 404)
+            raise Problem("Deployment not found.", 404)
         return dict(
             **rows[0],
             logs=self.rows(
@@ -282,25 +289,28 @@ class Desk:
         if target not in ("auto", "cpu", "mps", "cuda", "rocm") or (
             model["adapter"] == "search" and target not in ("cpu", "auto")
         ):
-            raise Problem("所选计算设备不适用")
+            raise Problem("This model cannot use the selected compute backend.")
         offline = data.get("offline", False)
         if not isinstance(offline, bool):
-            raise Problem("离线选项无效")
+            raise Problem("The offline option must be true or false.")
         with self.lock:
             if self.closing:
-                raise Problem("工作台正在关闭", 503)
+                raise Problem("The workbench is shutting down.", 503)
             if self.rows(
                 "SELECT id FROM jobs WHERE model=? AND device=? AND source=? AND target=? AND offline=? AND status IN ('starting','ready')",
                 (model["id"], device["id"], source, target, offline),
             ):
-                raise Problem("已有相同配置的服务，请打开现有部署", 409)
+                raise Problem(
+                    "A deployment with these settings is already active. Open the existing deployment.",
+                    409,
+                )
             key, process = token(), Process()
             self.write(
                 "INSERT INTO jobs VALUES(?,?,?,?,?,?,'starting','',?,'')",
                 (key, model["id"], device["id"], source, target, offline, time.time()),
             )
             self.live[key] = process
-            self.log(key, "正在连接 " + device["name"])
+            self.log(key, "Connecting to " + device["name"])
             cfg = dict(
                 op="load",
                 adapter=model["adapter"],
@@ -353,7 +363,9 @@ class Desk:
                             "UPDATE jobs SET status='ready',actual=? WHERE id=? AND status='starting'",
                             (event["target"], key),
                         ).rowcount:
-                            self.log(key, "模型已就绪，可以发送测试请求")
+                            self.log(
+                                key, "Model ready. You can now send a test request."
+                            )
                 elif kind in ("result", "request_error"):
                     proc.responses.put(event)
                 elif kind == "error":
@@ -366,7 +378,7 @@ class Desk:
                 "SELECT line FROM logs WHERE job=? ORDER BY id DESC LIMIT 1", (key,)
             )
             raise RuntimeError(
-                "工作进程退出：" + (recent[0]["line"] if recent else str(child.wait()))
+                "Worker exited: " + (recent[0]["line"] if recent else str(child.wait()))
             )
         except Exception as exc:
             with self.lock:
@@ -382,7 +394,9 @@ class Desk:
             if child:
                 for pipe in (child.stdin, child.stdout, child.stderr):
                     pipe.close()
-            proc.responses.put({"type": "request_error", "message": "服务已退出"})
+            proc.responses.put(
+                {"type": "request_error", "message": "The service has stopped."}
+            )
             with self.lock:
                 self.live.pop(key, None)
 
@@ -398,7 +412,7 @@ class Desk:
                 "UPDATE jobs SET status='stopped' WHERE id=? AND status IN ('starting','ready')",
                 (key,),
             ).rowcount:
-                self.log(key, "已请求停止服务")
+                self.log(key, "Service stop requested.")
             proc = self.live.get(key)
         if proc:
             proc.close()
@@ -415,13 +429,13 @@ class Desk:
         )
         limit = data.get("limit", 96)
         if type(limit) is not int or not 1 <= limit <= 512:
-            raise Problem("输出长度应在 1 到 512 之间")
+            raise Problem("The output limit must be between 1 and 512 tokens.")
         with self.lock:
             proc = self.live.get(key)
         if not proc or job["status"] != "ready":
-            raise Problem("请先启动服务", 409)
+            raise Problem("Start the service before sending a request.", 409)
         if not proc.inference.acquire(blocking=False):
-            raise Problem("上一条推理请求仍在运行", 409)
+            raise Problem("An inference request is already in progress.", 409)
         try:
             start = time.monotonic()
             self.send(proc.child, dict(text=prompt, image=image, limit=limit))
@@ -429,14 +443,17 @@ class Desk:
                 reply = proc.responses.get(timeout=300)
             except queue.Empty:
                 self.stop(key)
-                raise Problem("推理超时，服务已停止，可重新部署", 504)
+                raise Problem(
+                    "Inference timed out. The service stopped. Redeploy to try again.",
+                    504,
+                )
             if reply["type"] != "result":
                 raise Problem(reply["message"], 422)
             elapsed = round((time.monotonic() - start) * 1000, 1)
-            self.log(key, f"完成一次推理 · {elapsed} ms")
+            self.log(key, f"Inference completed in {elapsed} ms")
             return dict(output=reply["output"], elapsed_ms=elapsed)
         except (OSError, ValueError) as exc:
-            raise Problem("服务连接已关闭", 409) from exc
+            raise Problem("The connection to the worker is closed.", 409) from exc
         finally:
             proc.inference.release()
 
