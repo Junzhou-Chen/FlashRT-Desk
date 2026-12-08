@@ -1041,3 +1041,14 @@ dialog footer {
     font-size: 10px;
   }
 }
+
+.ssh-help {
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+.ssh-help summary {
+  cursor: pointer;
+}
+.ssh-help code {
+  overflow-wrap: anywhere;
+}

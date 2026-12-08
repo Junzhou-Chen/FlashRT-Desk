@@ -67,6 +67,7 @@ const meta = {
   vision: ["image", "Visual question answering"],
   classify: ["image", "Image classification"],
   diffusion: ["spark", "Image generation"],
+  video: ["play", "Video generation"],
   search: ["book", "Guide search"],
 };
 let state = { devices: [], models: [], jobs: [] },
@@ -211,7 +212,7 @@ function cards(models) {
         esc(
           m.adapter === "search"
             ? "Built-in Python"
-            : m.adapter === "diffusion"
+            : ["video", "diffusion"].includes(m.adapter)
               ? "Diffusers"
               : "Transformers",
         ) +
@@ -366,6 +367,19 @@ function models() {
     "</div>"
   );
 }
+function memoryDetails(memory) {
+  if (!memory?.accelerator_total) return "";
+  const gib = (bytes) => (bytes / 2 ** 30).toFixed(1) + " GiB";
+  return (
+    "</dd><dt>GPU at last check</dt><dd>" +
+    gib(memory.accelerator_free) +
+    " free / " +
+    gib(memory.accelerator_total) +
+    (memory.host_available == null
+      ? ""
+      : "</dd><dt>Host memory available</dt><dd>" + gib(memory.host_available))
+  );
+}
 function devices() {
   return (
     title(
@@ -384,7 +398,11 @@ function devices() {
           "</span></div><h3>" +
           esc(d.name) +
           '</h3><p class="muted">' +
-          esc(d.host || "Local Python environment") +
+          esc(
+            d.host
+              ? d.host + (d.jump_host ? " via " + d.jump_host : "")
+              : "Local Python environment",
+          ) +
           "</p><dl><dt>Interpreter</dt><dd>" +
           esc(d.python) +
           "</dd><dt>Compute device</dt><dd>" +
@@ -393,6 +411,7 @@ function devices() {
               ? Object.values(d.info.devices).join(" · ")
               : "Not checked yet",
           ) +
+          memoryDetails(d.info?.memory) +
           "</dd><dt>System</dt><dd>" +
           esc(
             d.info?.system
@@ -406,6 +425,13 @@ function devices() {
           "</dd></dl>" +
           (d.info?.error
             ? '<p class="error">' + esc(d.info.error) + "</p>"
+            : "") +
+          (d.jump_host
+            ? '<details class="ssh-help"><summary>SSH password sign-in</summary><p>Run this in a local terminal and keep it open while using this device.</p><code>' +
+              esc(
+                "ssh -MN -J " + d.jump_host + " -S ~/.ssh/flashrt-%C " + d.host,
+              ) +
+              "</code></details>"
             : "") +
           button("Check environment", "probe", "secondary", "refresh", d.id) +
           "</article>",
@@ -467,15 +493,22 @@ function deploymentForm(id = "", previous = null) {
     },
   );
   const f = $("#dialog form").elements;
-  let current = m.id;
+  let current;
   const update = () => {
     const m = modelOf(f.model.value),
       d = deviceOf(f.device.value),
       core = m.adapter === "search",
       info = d.info;
-    if (current !== m.id) {
-      f.source.value = m.source;
-      current = m.id;
+    const selection = m.id + "/" + d.id;
+    if (current !== selection) {
+      const saved =
+        (!current && previous) ||
+        state.jobs.find(
+          (j) => j.model === m.id && j.device === d.id && j.actual,
+        );
+      f.source.value = saved?.source || m.source;
+      f.offline.checked = Boolean(saved?.offline);
+      current = selection;
     }
     const target = f.target.value || previous?.target || "auto";
     const choices = core
@@ -569,13 +602,14 @@ function deviceForm() {
   modal(
     "Add device",
     "You can register a separate device entry for each Python environment.",
-    '<label>Name<input name="name" placeholder="e.g. Lab workstation" required maxlength="60"></label><label>Connection<select name="kind" aria-label="Connection"><option value="ssh">Remote SSH</option><option value="local">Local Python environment</option></select></label><label id="hostfield">SSH host<input name="host" placeholder="Host alias or user@host" required></label><label>Python interpreter<input name="python" value="python3" required></label><p class="formnote">SSH uses your local keys and known_hosts file. For a jump host, set ProxyJump in your SSH config.</p>',
+    '<label>Name<input name="name" placeholder="e.g. Lab workstation" required maxlength="60"></label><label>Connection<select name="kind" aria-label="Connection"><option value="ssh">Remote SSH</option><option value="local">Local Python environment</option></select></label><label id="hostfield">SSH host<input name="host" placeholder="Host alias or user@host" required></label><label id="jumpfield">Jump host (optional)<input name="jump_host" placeholder="SSH alias for a gateway"></label><label>Python interpreter<input name="python" value="python3" required></label><p class="formnote">SSH uses your local keys and known_hosts file. Enter a jump host above or use ProxyJump in your SSH config.</p>',
     "Save device",
     async (f) => {
       const d = await api("devices", {
         name: f.name.value,
         kind: f.kind.value,
         host: f.host.value,
+        jump_host: f.jump_host.value,
         python: f.python.value,
       });
       return () => {
@@ -587,6 +621,7 @@ function deviceForm() {
   const f = $("#dialog form").elements;
   f.kind.onchange = () => {
     $("#hostfield").hidden = f.kind.value !== "ssh";
+    $("#jumpfield").hidden = f.kind.value !== "ssh";
     f.host.required = f.kind.value === "ssh";
   };
 }
@@ -594,12 +629,27 @@ function importForm() {
   modal(
     "Import model",
     "Choose the device when you deploy the model.",
-    '<label>Display name<input name="name" required maxlength="80" placeholder="My model"></label><label>Model adapter<select name="adapter" aria-label="Model adapter"><option value="chat">Chat · Transformers CausalLM</option><option value="vision">Visual question answering · SmolVLM-compatible</option><option value="classify">Image classification · Transformers</option><option value="diffusion">Text to image · SDXL Turbo-compatible</option></select></label><label>Model ID or absolute weights path<input name="source" required placeholder="organization/model-name"></label>',
+    '<label>Display name<input name="name" required maxlength="80" placeholder="My model"></label><label>Compatible preset<select name="preset" aria-label="Compatible preset">' +
+      state.models
+        .filter((m) => m.adapter !== "search" && m.author !== "Custom model")
+        .map(
+          (m) =>
+            '<option value="' +
+            esc(m.id) +
+            '">' +
+            esc(m.name) +
+            " · " +
+            esc(m.kind) +
+            "</option>",
+        )
+        .join("") +
+      '</select></label><label>Model ID or absolute weights path<input name="source" required placeholder="organization/model-name"></label>',
     "Import model",
     async (f) => {
       await api("models", {
         name: f.name.value,
-        adapter: f.adapter.value,
+        adapter: modelOf(f.preset.value).adapter,
+        preset: f.preset.value,
         source: f.source.value,
       });
       return () => {
@@ -718,24 +768,32 @@ async function infer(e) {
       '<div class="answerhead">Output <span>' +
       out.elapsed_ms +
       " ms</span></div>" +
-      (out.output.image
-        ? '<img class="resultimg" alt="Generated image" src="data:image/png;base64,' +
-          esc(out.output.image) +
-          '">'
-        : out.output.labels
-          ? "<ol>" +
-            out.output.labels
-              .map(
-                (x) =>
-                  "<li>" +
-                  esc(x.name) +
-                  " <small>" +
-                  Math.round(x.score * 100) +
-                  "%</small></li>",
-              )
-              .join("") +
-            "</ol>"
-          : "<p>" + esc(out.output.text) + "</p>");
+      (out.output.animation
+        ? '<img class="resultimg" alt="Generated video preview" src="data:image/webp;base64,' +
+          esc(out.output.animation) +
+          '"><p>' +
+          esc(out.output.frames) +
+          " frames · " +
+          esc(out.output.fps) +
+          " fps</p>"
+        : out.output.image
+          ? '<img class="resultimg" alt="Generated image" src="data:image/png;base64,' +
+            esc(out.output.image) +
+            '">'
+          : out.output.labels
+            ? "<ol>" +
+              out.output.labels
+                .map(
+                  (x) =>
+                    "<li>" +
+                    esc(x.name) +
+                    " <small>" +
+                    Math.round(x.score * 100) +
+                    "%</small></li>",
+                )
+                .join("") +
+              "</ol>"
+            : "<p>" + esc(out.output.text) + "</p>");
   } catch (err) {
     el.textContent = err.message;
   } finally {

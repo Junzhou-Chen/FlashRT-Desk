@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="FlashRT Desk is a local-first workbench for deploying and testing models on your computer or an SSH-connected GPU.">
+  <title>FlashRT Desk — Model deployment workbench</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header><nav aria-label="Main navigation"><a class="brand" href="#top"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="#models">Tested models</a><a href="#start">Quick start</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
+  <main id="top">
+    <section class="hero">
+      <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="#start">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
+      <a class="preview" href="workbench.png" aria-label="Open full-size workbench screenshot"><img src="workbench.png" width="1440" height="960" alt="FlashRT Desk overview with the model library and deployment history."></a>
+    </section>
+    <section id="models" class="panel"><div class="sectionintro"><h2>Tested on DGX Spark</h2><p>Each entry represents a request sent from FlashRT Desk through an SSH jump host to an NVIDIA GB10 worker. Each model was loaded from weights on the server.</p></div>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Task</th><th scope="col">Model</th><th scope="col">Verified output</th><th scope="col">Request time</th></tr></thead><tbody>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-0.6B">Qwen3-0.6B</a></td><td>Arithmetic answer: 2 + 3 = 5</td><td>2.28 s</td></tr>
+        <tr><td>Chat</td><td><a href="https://huggingface.co/Qwen/Qwen3-4B">Qwen3-4B</a></td><td>Arithmetic answer: 5</td><td>1.44 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM-500M</a></td><td>Circle color: Red.</td><td>1.87 s</td></tr>
+        <tr><td>Visual question answering</td><td><a href="https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct">Qwen3-VL-2B-Instruct</a></td><td>Circle color: red</td><td>1.60 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/Lykon/dreamshaper-8">DreamShaper 8</a></td><td>512 × 512 PNG</td><td>3.92 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/stabilityai/sdxl-turbo">SDXL Turbo</a></td><td>512 × 512 PNG</td><td>3.17 s</td></tr>
+        <tr><td>Image generation</td><td><a href="https://huggingface.co/segmind/SSD-1B">SSD-1B</a></td><td>1024 × 1024 PNG</td><td>9.97 s</td></tr>
+        <tr><td>Video generation</td><td><a href="https://huggingface.co/THUDM/CogVideoX-2b">CogVideoX-2B</a></td><td>720 × 480 · 17 distinct frames</td><td>54.39 s</td></tr>
+      </tbody></table></div>
+      <p class="note">Time covers one request to an already loaded worker, including inference, output encoding and SSH transit. Each model received one test prompt. These timings describe this run only.</p>
+    </section>
+    <section id="start" class="start"><div><h2>Quick start</h2><p>From a checkout of the project, run the command with Python 3.10 or later. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong>.</p></div>
+      <div><pre><code>python3 -m flashrt_desk</code></pre><ol><li>Choose <strong>Try Desk Guide</strong> for a first offline deployment.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol></div>
+    </section>
+  </main>
+  <footer><strong>FlashRT Desk</strong><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">Source repository ↗</a></footer>
+</body></html>

@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from flashrt_desk.server import Server
-from flashrt_desk.service import Desk, Problem
+from flashrt_desk.service import Desk, Problem, worker_command
 
 
 class DeploymentTest(unittest.TestCase):
@@ -61,6 +61,44 @@ class DeploymentTest(unittest.TestCase):
         self.assertTrue(self.wait_for(key, "failed")["error"])
         with self.assertRaises(Problem):
             self.desk.deploy(dict(self.config, target="mps"))
+
+    def test_jump_host_and_input_validation(self):
+        entry = {
+            "name": "Remote GPU",
+            "kind": "ssh",
+            "host": "user@lab",
+            "python": "python3",
+            "jump_host": "gateway",
+        }
+        dev = self.desk.add_device(entry)
+        cmd = worker_command(dev)
+        self.assertEqual(cmd[cmd.index("-J") + 1], "gateway")
+        self.assertEqual(cmd[cmd.index("--") + 1], "user@lab")
+        with self.assertRaises(Problem):
+            self.desk.add_device(dict(entry, jump_host="-bad"))
+        with self.assertRaises(Problem):
+            self.desk.add_device(entry)
+        direct = self.desk.add_device(dict(entry, jump_host=""))
+        self.assertNotIn("-J", worker_command(direct))
+
+    def test_imported_generation_preset(self):
+        entry = {
+            "name": "Custom image",
+            "source": "/weights",
+            "adapter": "diffusion",
+            "preset": "ssd-1b",
+        }
+        card = self.desk.add_model(entry)
+        self.assertEqual(
+            self.desk.model(card["id"])["generation"],
+            self.desk.model("ssd-1b")["generation"],
+        )
+        with self.assertRaises(Problem):
+            self.desk.add_model(dict(entry, preset="cogvideox-2b"))
+        legacy = self.desk.add_model(dict(entry, preset=""))
+        self.assertEqual(
+            legacy["generation"], self.desk.model("sdxl-turbo")["generation"]
+        )
 
     def test_stop_during_startup(self):
         key = self.desk.deploy(self.config)["id"]

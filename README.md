@@ -2,7 +2,9 @@
 
 Deploy a model on your computer or an SSH host, send it a test request, and inspect the worker logs from one window. The model runs on the device you choose. The workbench manages the connection and the worker's lifetime.
 
-![FlashRT Desk overview with two completed deployments](docs/workbench.png)
+![FlashRT Desk deployment overview](docs/workbench.png)
+
+[Project page and DGX verification results](https://junzhou-chen.github.io/FlashRT-Desk/)
 
 ## Run your first deployment
 
@@ -40,10 +42,10 @@ Browser mode uses only the Python standard library. For a model deployment, inst
 ```sh
 python -m pip install '.[text]'        # Text chat
 python -m pip install '.[vision]'      # Visual question answering and image classification
-python -m pip install '.[generation]'  # SDXL Turbo image generation
+python -m pip install '.[generation]'  # Image and short video generation
 ```
 
-Automatic selection uses CUDA, ROCm or Apple MPS when PyTorch detects an available accelerator, then falls back to the CPU. Selecting an unavailable backend explicitly produces an error. Text chat, visual question answering and image generation use single precision on the CPU and half precision on accelerators. Image classification uses the model's loaded precision. Each deployment runs one worker, accepts one inference request at a time and uses the first visible GPU by default.
+Automatic selection uses CUDA, ROCm or Apple MPS when PyTorch detects an available accelerator, then falls back to the CPU. Selecting an unavailable backend explicitly produces an error. Text and vision-language models use BF16 on CUDA devices that support it, FP16 on other accelerators and FP32 on the CPU. Generation presets select precision for their pipeline components. Image classification uses the model's loaded precision. Each deployment runs one worker, accepts one inference request at a time and uses the first visible GPU by default.
 
 ### Connect through SSH
 
@@ -53,19 +55,25 @@ The workbench uses the local OpenSSH configuration, keys, agent and known hosts.
 ssh -o BatchMode=yes lab-gpu true
 ```
 
-For a jump host, configure `ProxyJump` for the target in `~/.ssh/config` and enter the final host alias in the workbench. The remote account needs Python 3.10 or later and the model's dependencies. Downloading weights uses that account's network access, cache and model permissions.
+For a jump host, fill in **Jump host** when adding the SSH device, or use a target alias with `ProxyJump` in your local SSH config. With an explicit jump host and password authentication, open **SSH password sign-in** on the device card. Run the displayed command in a local terminal, enter the password there and leave that session open. The worker reuses the authenticated OpenSSH connection. Device records store the host, jump host and interpreter path. The workbench never asks for or stores an SSH password.
+
+The environment check reports GPU free and total memory from the driver and available Linux host memory. On unified-memory machines such as DGX Spark these figures overlap. Use them as separate observations. When you revisit a model and device pair in **New deployment**, its most recently loaded weights path and offline setting are preselected.
+
+The remote account needs Python 3.10 or later and the model's dependencies. Downloading weights uses that account's network access, cache and model permissions.
 
 ## Model presets
 
 | Preset | Input and output | Adapter |
 | --- | --- | --- |
-| Qwen3-0.6B | Prompt → text answer | Transformers causal language model with a chat template |
-| SmolVLM-500M-Instruct | Image and question → text answer | SmolVLM-compatible processor and vision-language model |
+| Qwen3-0.6B, 4B, 14B and SmolLM2-1.7B-Instruct | Prompt → text answer | Transformers causal language model with a chat template |
+| SmolVLM-500M-Instruct, Qwen3-VL-2B/8B-Instruct | Image and question → text answer | Transformers multimodal chat processor and vision-language model |
 | SDXL Turbo | Prompt → 512 × 512 image | Diffusers text-to-image pipeline with Turbo sampling settings |
+| DreamShaper 8, SSD-1B | Prompt → 512 × 512 or 1024 × 1024 image | Diffusers with model-specific resolution, steps and guidance |
+| CogVideoX-2B, Wan2.1-T2V-1.3B, LTX-Video | Prompt → animated WebP (17 frames at 8 fps or 25 frames at 12 fps) | Diffusers video pipeline with model-specific geometry and precision |
 | ViT Base / 16 | Image → top five labels and scores | Transformers image classification |
 | Desk Guide | Question → matching help entry | Built-in Python text retrieval |
 
-Hardware checks have covered ViT image classification on Apple Silicon with MPS, Qwen3-0.6B text generation on a Linux RTX 5090 over SSH with CUDA, and Desk Guide on a CPU. AMD ROCm has a detection and execution path awaiting a hardware test. Full-weight SmolVLM and SDXL Turbo runs also await verification. The current model workers use Transformers or Diffusers directly.
+Hardware checks have covered ViT image classification on Apple Silicon with MPS, Qwen3-0.6B text generation on a Linux RTX 5090 over SSH with CUDA, and Desk Guide on a CPU. AMD ROCm has a detection and execution path awaiting a hardware test. The current model workers use Transformers or Diffusers directly.
 
 ## Extend the workbench
 
@@ -73,9 +81,9 @@ Use English for interface text, worker messages, sample prompts, documentation a
 
 | What you are adding | What to change |
 | --- | --- |
-| A model compatible with an existing adapter | Choose **Model library → Import model** and specify the name, adapter and weights. Check the chat template, input processing, outputs and weight format. The SDXL Turbo preset uses two steps and zero guidance. Standard SDXL needs its own sampling settings. |
+| A model compatible with an existing adapter | Choose **Model library → Import model** and specify the name, compatible preset and weights. The imported model inherits that preset's sampling and output settings. Check the chat template, input processing, outputs and weight format. The SDXL Turbo preset uses two steps and zero guidance. Standard SDXL needs its own sampling settings. |
 | A device using an existing backend | Register the device and its Python environment. Check that the driver, packages and available memory suit the model. Local and SSH devices run the same worker. |
-| A different inference engine or model interface | Declare dependencies and implement loading and inference in `flashrt_desk/runner.py`. Add its preset in `catalog.json`. A new input or output type, such as video or robot actions, also needs request validation and a corresponding test form or output view. The same device, log and deployment infrastructure can serve FlashRT kernels, vLLM or SGLang adapters added later. |
+| A different inference engine or model interface | Declare dependencies and implement loading and inference in `flashrt_desk/runner.py`. Add its preset in `catalog.json`. A new input or output type, such as audio or robot actions, also needs request validation and a corresponding test form or output view. The same device, log and deployment infrastructure can serve FlashRT kernels, vLLM or SGLang adapters added later. |
 | A compute backend | Implement detection, device mapping and precision selection in the worker. Register the backend in the service and the deployment selector. Verify a load, inference and stop cycle on actual hardware and check operator and weight-format support. |
 
 ### Repository layout
@@ -121,4 +129,16 @@ npx playwright install chromium
 node tests/browser-smoke.cjs
 ```
 
-Set `CHROME_PATH` to use an existing Chrome executable or `PYTHON` to choose the workbench interpreter. The browser check deploys the offline example, runs inference, stops and redeploys it, imports a model, and checks the layout on a narrow screen. The overview screenshot comes from a running workbench. The compute-module illustration is described in the [asset notes](docs/assets.md).
+Set `CHROME_PATH` to use an existing Chrome executable or `PYTHON` to choose the workbench interpreter. The browser check deploys the offline example, runs inference, stops and redeploys it, imports a model, and checks the layout on a narrow screen. The overview screenshot comes from a running workbench. The compute-module illustration is described in the [asset notes](ARTWORK.md).
+
+### Test a real device
+
+With a running workbench and Pillow in your test Python environment, use `tests/device_smoke.py` to start one worker, send a request, check its output and stop the worker before the next model. Get device and model IDs from `GET /api/state`. The optional source map is a local JSON object whose keys are model IDs and whose values are weight directories on the target device.
+
+```sh
+python tests/device_smoke.py --device DEVICE_ID --target cuda --offline \
+  --source-map device-paths.json --results runs.jsonl --media samples \
+  qwen3-small smolvlm sdxl-turbo cogvideox-2b
+```
+
+Chat receives a short arithmetic question. Visual question answering receives a red circle on a white background. Generation checks decode the returned media, verify the preset dimensions and reject near-constant frames. Animation checks also require the expected frame count and distinct frames. These are deployment checks, not a model quality or speed benchmark.

@@ -17,9 +17,10 @@ from .runner import REQUIRES
 HERE = Path(__file__).parent
 CATALOG = json.loads((HERE / "catalog.json").read_text())
 MODELS = {item["id"]: item for item in CATALOG}
-IMPORT_TEMPLATES = {
-    item["adapter"]: item for item in CATALOG if item["adapter"] != "search"
-}
+IMPORT_TEMPLATES = {}
+for preset in CATALOG:
+    if preset["adapter"] != "search":
+        IMPORT_TEMPLATES.setdefault(preset["adapter"], preset)
 ACTIVE = ("starting", "ready")
 HOST = re.compile(r"(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*")
 PYTHON = re.compile(r"python(?:w|[0-9]+(?:\.[0-9]+)*)?(?:\.exe)?", re.I)
@@ -36,7 +37,11 @@ def token():
 
 
 def imported_card(record):
-    template = IMPORT_TEMPLATES[record["adapter"]]
+    template = (
+        MODELS[record["preset"]]
+        if record.get("preset")
+        else IMPORT_TEMPLATES[record["adapter"]]
+    )
     return dict(
         template,
         id=record["id"],
@@ -89,6 +94,11 @@ def worker_command(device):
         "ServerAliveInterval=15",
         "-o",
         "ServerAliveCountMax=2",
+        *(
+            ["-J", device["jump_host"], "-S", "~/.ssh/flashrt-%C"]
+            if device.get("jump_host")
+            else []
+        ),
         "--",
         device["host"],
         shlex.join([device["python"], "-u", "-c", script]),
@@ -139,8 +149,14 @@ class Desk:
                 CREATE TABLE IF NOT EXISTS models(id TEXT PRIMARY KEY,card TEXT NOT NULL);
             """
             )
+            if "jump_host" not in {
+                row[1] for row in self.db.execute("PRAGMA table_info(devices)")
+            }:
+                self.db.execute(
+                    "ALTER TABLE devices ADD COLUMN jump_host TEXT NOT NULL DEFAULT ''"
+                )
             self.db.execute(
-                "INSERT INTO devices VALUES ('local','This computer','local','',?,NULL,NULL) "
+                "INSERT INTO devices(id,name,kind,host,python,info,checked) VALUES ('local','This computer','local','',?,NULL,NULL) "
                 "ON CONFLICT(id) DO UPDATE SET name=excluded.name WHERE devices.name != excluded.name",
                 (sys.executable,),
             )
@@ -197,7 +213,12 @@ class Desk:
         if adapter not in IMPORT_TEMPLATES:
             raise Problem("Unsupported model adapter.")
         name, source = string(data, "name", 80), string(data, "source", 700)
-        record = dict(id=token(), name=name, source=source, adapter=adapter)
+        preset = string(data, "preset", optional=True)
+        if preset and (preset not in MODELS or MODELS[preset]["adapter"] != adapter):
+            raise Problem("Choose a preset that matches the model adapter.")
+        record = dict(
+            id=token(), name=name, source=source, adapter=adapter, preset=preset
+        )
         self.write("INSERT INTO models VALUES(?,?)", (record["id"], json.dumps(record)))
         return imported_card(record)
 
@@ -209,19 +230,22 @@ class Desk:
         host = string(data, "host") if kind == "ssh" else ""
         if host and not HOST.fullmatch(host):
             raise Problem("Enter an SSH host alias or user@host.")
+        jump_host = string(data, "jump_host", optional=True) if kind == "ssh" else ""
+        if jump_host and not HOST.fullmatch(jump_host):
+            raise Problem("Enter a single SSH jump host alias or user@host.")
         py = interpreter(string(data, "python", 500))
         with self.lock:
             if self.rows(
-                "SELECT id FROM devices WHERE kind=? AND host=? AND python=?",
-                (kind, host, py),
+                "SELECT id FROM devices WHERE kind=? AND host=? AND python=? AND jump_host=?",
+                (kind, host, py, jump_host),
             ):
                 raise Problem(
                     "This device and interpreter are already registered.", 409
                 )
             key = token()
             self.write(
-                "INSERT INTO devices VALUES (?,?,?,?,?,NULL,NULL)",
-                (key, name, kind, host, py),
+                "INSERT INTO devices(id,name,kind,host,python,jump_host) VALUES (?,?,?,?,?,?)",
+                (key, name, kind, host, py, jump_host),
             )
         return self.device(key)
 
@@ -314,6 +338,7 @@ class Desk:
             cfg = dict(
                 op="load",
                 adapter=model["adapter"],
+                generation=model.get("generation"),
                 source=source,
                 target=target,
                 offline=offline,

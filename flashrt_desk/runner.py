@@ -10,6 +10,7 @@ import platform
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 PROTOCOL = sys.stdout
 REQUIRES = {
@@ -18,6 +19,14 @@ REQUIRES = {
     "vision": ("torch", "transformers", "PIL"),
     "classify": ("torch", "transformers", "PIL"),
     "diffusion": ("torch", "diffusers", "transformers", "PIL", "accelerate"),
+    "video": (
+        "torch",
+        "diffusers",
+        "transformers",
+        "PIL",
+        "accelerate",
+        "sentencepiece",
+    ),
 }
 GUIDE = [
     (
@@ -53,6 +62,7 @@ def probe(accelerators=True):
         for name in {p for deps in REQUIRES.values() for p in deps}
     }
     devices = {"cpu": platform.machine() or "CPU"}
+    memory = {}
     if accelerators and packages["torch"]:
         import torch
 
@@ -60,6 +70,14 @@ def probe(accelerators=True):
             devices["rocm" if torch.version.hip else "cuda"] = (
                 torch.cuda.get_device_name(0)
             )
+            free, total = torch.cuda.mem_get_info()
+            memory.update(accelerator_free=free, accelerator_total=total)
+            if platform.system() == "Linux":
+                with contextlib.suppress(OSError):
+                    for line in Path("/proc/meminfo").read_text().splitlines():
+                        if line.startswith("MemAvailable:"):
+                            memory["host_available"] = int(line.split()[1]) * 1024
+                            break
         if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
             devices["mps"] = "Apple Metal"
     return dict(
@@ -68,6 +86,7 @@ def probe(accelerators=True):
         python=platform.python_version(),
         packages=packages,
         devices=devices,
+        memory=memory,
     )
 
 
@@ -150,23 +169,69 @@ def load_model(config):
     dtype = torch.float32 if device == "cpu" else torch.float16
     opts = {"local_files_only": config["offline"]}
     send("log", message="Loading " + source)
-    if adapter == "diffusion":
-        from diffusers import AutoPipelineForText2Image
+    if adapter in ("chat", "vision"):
+        if device == "cuda" and torch.cuda.is_bf16_supported():
+            dtype = torch.bfloat16
+        model_opts = dict(opts, torch_dtype=dtype)
+        if info["packages"].get("accelerate"):
+            model_opts["device_map"] = {"": device}
+    if adapter in ("diffusion", "video"):
+        from diffusers import DiffusionPipeline
 
-        pipe = AutoPipelineForText2Image.from_pretrained(
-            source, torch_dtype=dtype, **opts
+        settings = config["generation"]
+        options = dict(opts)
+        if settings.get("wan_vae_fp32") or settings.get("wan"):
+            from diffusers import AutoencoderKLWan
+
+            options["vae"] = AutoencoderKLWan.from_pretrained(
+                source, subfolder="vae", torch_dtype=torch.float32, **opts
+            )
+        if (settings.get("prefer_bf16") or settings.get("wan")) and device == "cuda" and torch.cuda.is_bf16_supported():
+            dtype = torch.bfloat16
+        if settings.get("fp16_variant"):
+            folder = Path(source)
+            if not folder.is_dir() or any(
+                (folder / "unet").glob("*.fp16*.safetensors")
+            ):
+                options["variant"] = "fp16"
+        pipe = DiffusionPipeline.from_pretrained(
+            source, torch_dtype=dtype, **options
         ).to(device)
+        pipe.set_progress_bar_config(disable=True)
 
         def infer(req):
-            result = pipe(
-                req["text"],
-                guidance_scale=0.0,
-                num_inference_steps=2,
-                height=512,
-                width=512,
-            ).images[0]
+            args = dict(
+                width=settings["width"],
+                height=settings["height"],
+                guidance_scale=settings["guidance"],
+                num_inference_steps=settings["steps"],
+            )
             buf = io.BytesIO()
-            result.save(buf, format="PNG")
+            if adapter == "video":
+                frames = pipe(
+                    req["text"],
+                    num_frames=settings["frames"],
+                    output_type="pil",
+                    **args,
+                ).frames[0]
+                frames[0].save(
+                    buf,
+                    format="WEBP",
+                    save_all=True,
+                    append_images=frames[1:],
+                    loop=0,
+                    duration=round(1000 / settings["fps"]),
+                    lossless=True,
+                )
+                return {
+                    "animation": base64.b64encode(buf.getvalue()).decode("ascii"),
+                    "frames": len(frames),
+                    "fps": settings["fps"],
+                }
+            result = pipe(req["text"], **args)
+            if any(getattr(result, "nsfw_content_detected", None) or []):
+                raise ValueError("The model's safety checker filtered this image.")
+            result.images[0].save(buf, format="PNG")
             return {"image": base64.b64encode(buf.getvalue()).decode("ascii")}
 
     elif adapter == "classify":
@@ -201,9 +266,7 @@ def load_model(config):
 
         processor = AutoProcessor.from_pretrained(source, **opts)
         model = (
-            AutoModelForImageTextToText.from_pretrained(
-                source, torch_dtype=dtype, **opts
-            )
+            AutoModelForImageTextToText.from_pretrained(source, **model_opts)
             .to(device)
             .eval()
         )
@@ -238,9 +301,7 @@ def load_model(config):
 
         tokenizer = AutoTokenizer.from_pretrained(source, **opts)
         model = (
-            AutoModelForCausalLM.from_pretrained(source, torch_dtype=dtype, **opts)
-            .to(device)
-            .eval()
+            AutoModelForCausalLM.from_pretrained(source, **model_opts).to(device).eval()
         )
 
         def infer(req):
