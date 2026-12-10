@@ -7,3 +7,7 @@ dist/
 .DS_Store
 *.sqlite3*
 node_modules/
+
+# Harness adapter: machine-specific configuration and session state
+hx.local.json
+*.session
