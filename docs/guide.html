@@ -8,17 +8,25 @@
   <link rel="stylesheet" href="site.css">
 </head>
 <body class="manual">
-  <a class="skip" href="#browser">Skip to instructions</a>
+  <a class="skip" href="#setup">Skip to instructions</a>
   <header><nav aria-label="Main navigation"><a class="brand" href="./"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="https://junzhouchen.com/FlashRT-Desk/#models">Hardware results</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
   <main>
     <div class="manual-intro"><h1>User guide<span>.</span></h1><p>Run your first request, connect a GPU server, or bring a checkpoint of your own. The browser and terminal control the same workers and share deployment history.</p>
       <div class="actions"><a class="button" href="#browser">Use the browser <span aria-hidden="true">↓</span></a><a class="secondary" href="#terminal">Use the terminal ↓</a></div>
     </div>
     <div class="manual-layout">
-      <aside><nav aria-label="Guide contents"><strong>In this guide</strong><a href="#browser">Browser walkthrough</a><a href="#terminal">Terminal walkthrough</a><a href="#device">Connect a device</a><a href="#model">Bring a checkpoint</a><a href="#adapt">Design an adapter</a><a href="#verify">Verify a model on hardware</a><a href="#troubleshoot">Troubleshooting</a></nav></aside>
+      <aside><nav aria-label="Guide contents"><strong>In this guide</strong><a href="#setup">Clone the repository</a><a href="#browser">Browser walkthrough</a><a href="#terminal">Terminal walkthrough</a><a href="#device">Connect a device</a><a href="#model">Bring a checkpoint</a><a href="#adapt">Design an adapter</a><a href="#verify">Verify a model on hardware</a><a href="#troubleshoot">Troubleshooting</a></nav></aside>
       <article>
+        <section id="setup"><h2>Clone the repository</h2>
+          <p>On the machine where the workbench will run, open a terminal in the folder where you keep projects. You need Git, Python 3.10 or later, and a GitHub account with access to the private repository. If Git prompts you, authenticate with that account.</p>
+          <pre><code>git clone https://github.com/Junzhou-Chen/FlashRT-Desk.git
+cd FlashRT-Desk</code></pre>
+          <p>Run the following commands from this directory. Choose the <a href="#browser">browser walkthrough</a> for a graphical interface or the <a href="#terminal">terminal walkthrough</a> for a headless session. The built-in Desk Guide runs with the Python standard library.</p>
+        </section>
         <section id="browser"><h2>Deploy from the browser</h2>
-          <p>Start from a checkout with Python 3.10 or later. On macOS, double-click <strong>Open FlashRT Desk.command</strong>. On another system, run <code>python3 -m flashrt_desk</code> from the repository root. The printed loopback address opens your own workbench. The public project site contains documentation.</p>
+          <p>After <a href="#setup">cloning the repository</a>, start the workbench from the <code>FlashRT-Desk</code> directory. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong> inside that folder.</p>
+          <pre><code>python3 -m flashrt_desk</code></pre>
+          <p>Your browser opens the workbench at the loopback address printed in the terminal.</p>
           <ol><li><strong>Make a first request.</strong> In a fresh workspace choose <strong>Try Desk Guide</strong>. In an existing workspace open <strong>New deployment</strong> and choose <strong>Desk Guide</strong>. This built-in example runs with Python alone. For an entirely remote test, register the server first and select it under <strong>Device</strong>.</li>
             <li><strong>Start the worker.</strong> Select <strong>Start deployment</strong>. The detail view changes from <strong>Starting</strong> to <strong>Running</strong>. During model loading, follow the log here.</li>
             <li><strong>Check the answer.</strong> Choose <strong>Run test</strong> with the example question about connecting a remote device. Look for an answer describing SSH. Select <strong>Stop service</strong> when finished. Reopen the record under <strong>Deployments</strong> to inspect logs or redeploy.</li>
@@ -26,10 +34,11 @@
           <p>For visual question answering, upload a picture and type a question. Classification takes an image and returns ranked labels. Text-to-image and text-to-video presets take a prompt and display a PNG or an animated WebP.</p>
         </section>
         <section id="terminal"><h2>Deploy from the terminal</h2>
-          <p>In a shell on the machine that will host the controller, start the service and leave it running. To keep everything on a server, use two shells on that server. The first example uses only the standard library.</p>
+          <p>First <a href="#setup">clone the repository and enter its directory</a>. Start the controller there and leave it running. To keep everything on a server, clone there and use two shells on that server.</p>
           <pre><code>python3 -m flashrt_desk --no-browser</code></pre>
-          <p>In a second shell in the same checkout, define this shortcut. Each deployment command waits for the worker and prints its ID. Logs and wait messages go to standard error during startup when applicable.</p>
-          <pre><code>desk() { python3 -m flashrt_desk.cli "$@"; }
+          <p>Open a second shell in the folder where you ran <code>git clone</code>. Enter the same checkout and define this shortcut. The deploy command waits for the worker and prints its ID.</p>
+          <pre><code>cd FlashRT-Desk
+desk() { python3 -m flashrt_desk.cli "$@"; }
 desk devices
 run=$(desk deploy desk-guide --device local --target cpu)
 desk ask "$run" --text "How do I connect to a remote device?"

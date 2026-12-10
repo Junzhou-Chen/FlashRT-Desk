@@ -211,6 +211,9 @@ td:nth-child(2) {
 .start p {
   margin-top: 16px;
 }
+.start > div {
+  min-width: 0;
+}
 pre {
   overflow-x: auto;
   background: #202640;

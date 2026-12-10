@@ -11,8 +11,13 @@
   <header><nav aria-label="Main navigation"><a class="brand" href="#top"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="#models">Tested models</a><a href="guide.html">User guide</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
   <main id="top">
     <section class="hero">
-      <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="guide.html#browser">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
+      <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="guide.html#setup">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
       <a class="preview" href="workbench.png" aria-label="Open full-size workbench screenshot"><img src="workbench.png" width="1440" height="960" alt="FlashRT Desk overview with the model library and deployment history."></a>
+    </section>
+    <section id="start" class="start"><div><h2>Quick start</h2><p>Open a terminal on the machine where you want to run the workbench. You need Git, Python 3.10 or later and GitHub access to the private repository. The built-in example runs with Python alone.</p></div>
+      <div><pre><code>git clone https://github.com/Junzhou-Chen/FlashRT-Desk.git
+cd FlashRT-Desk
+python3 -m flashrt_desk</code></pre><ol><li>In the browser, choose <strong>Try Desk Guide</strong>.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol><p><a class="secondary" href="guide.html#terminal">Terminal walkthrough →</a> · <a class="secondary" href="guide.html#adapt">Model and hardware adaptation →</a></p></div>
     </section>
     <section id="models" class="panel">
       <div class="sectionintro"><h2>Verified deployments</h2><p>Each row records one model loading on the GPU and completing a request. Chat models answered an arithmetic question, visual assistants identified the color of a circle, and an image classifier labeled a photo of two cats. Generated images and videos were decoded and checked for dimensions and frame variation.</p></div>
@@ -44,9 +49,6 @@
       </tbody></table></div>
       <p class="note">The controller, worker and output checks all ran on the RTX server. The server used PyTorch 2.10.0, Transformers 4.53.3 and Diffusers 0.35.2. CogVideoX first exhausted GPU memory. Enabling tiled VAE decoding produced all 17 frames at the same resolution and sampling settings.</p>
       <p class="note">Load is the time until a newly launched worker reported ready. Request is one round trip after loading and includes inference, output encoding and transport. These single requests establish deployment coverage. Measuring speedup requires a matched baseline and repeated runs.</p>
-    </section>
-    <section id="start" class="start"><div><h2>Quick start</h2><p>From a checkout of the project, run the command with Python 3.10 or later. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong>.</p></div>
-      <div><pre><code>python3 -m flashrt_desk</code></pre><ol><li>Choose <strong>Try Desk Guide</strong> for a first offline deployment.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol><p><a class="secondary" href="guide.html#terminal">Terminal walkthrough →</a> · <a class="secondary" href="guide.html#adapt">Model and hardware adaptation →</a></p></div>
     </section>
   </main>
   <footer><strong>FlashRT Desk</strong><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">Source repository ↗</a></footer>

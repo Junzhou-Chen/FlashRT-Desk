@@ -2,6 +2,17 @@
 
 Deploy a model on your computer or an SSH host, send it a test request, and inspect the worker logs from one window. The model runs on the device you choose. The workbench manages the connection and the worker's lifetime.
 
+## Clone the repository
+
+On the machine where you want to run the workbench, open a terminal in the folder where you keep projects. You need Git, Python 3.10 or later, and a GitHub account with access to this private repository. If Git prompts you, authenticate with that account.
+
+```sh
+git clone https://github.com/Junzhou-Chen/FlashRT-Desk.git
+cd FlashRT-Desk
+```
+
+From this directory, run `python3 -m flashrt_desk` to open the browser, or follow the [terminal-only quick start](#terminal-only-quick-start). The built-in Desk Guide uses only the Python standard library. You can add a GPU server and its model weights later.
+
 ![FlashRT Desk deployment overview](docs/workbench.png)
 
 [Browser walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#browser) · [Terminal walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#terminal) · [Model and hardware adaptation](https://junzhouchen.com/FlashRT-Desk/guide.html#adapt) · [Hardware results](https://junzhouchen.com/FlashRT-Desk/#models)
@@ -12,7 +23,7 @@ Open **Resources → User guide** in the workbench for the bundled offline instr
 
 ## Run your first deployment
 
-With Python 3.10 or later, run this command from the repository root. On macOS you can also double-click **Open FlashRT Desk.command**.
+After [cloning the repository](#clone-the-repository), start the workbench from the `FlashRT-Desk` directory. On macOS you can also double-click **Open FlashRT Desk.command** inside that folder.
 
 ```sh
 python3 -m flashrt_desk
@@ -33,15 +44,16 @@ python3 -m flashrt_desk --desktop
 
 ### Terminal-only quick start
 
-From a checkout, run the controller in one terminal. Keep it running while using the second terminal. To keep the controller, inference and outputs on a server, open both terminals on that server.
+First [clone the repository and enter its directory](#clone-the-repository). Start the controller there and leave it running. To keep the controller, inference and outputs on a server, clone there and use two terminals on that server.
 
 ```sh
 python3 -m flashrt_desk --no-browser
 ```
 
-In a second shell at the same checkout, define a shortcut and exercise the full lifecycle. The bundled guide model searches four help entries with Python alone.
+Open a second shell in the folder where you ran `git clone`, then enter `FlashRT-Desk` again. Both shells use the same checkout.
 
 ```sh
+cd FlashRT-Desk
 desk() { python3 -m flashrt_desk.cli "$@"; }
 desk models
 desk devices
