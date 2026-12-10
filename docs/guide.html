@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Deploy a model from the browser or terminal, connect an SSH worker, and verify a new model on a new device.">
+  <meta name="description" content="Deploy a model with the web UI or CLI, connect an SSH worker, and verify a new model on a new device.">
   <title>User guide · FlashRT Desk</title>
   <link rel="stylesheet" href="site.css">
 </head>
@@ -11,19 +11,19 @@
   <a class="skip" href="#setup">Skip to instructions</a>
   <header><nav aria-label="Main navigation"><a class="brand" href="./"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="https://junzhouchen.com/FlashRT-Desk/#models">Hardware results</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
   <main>
-    <div class="manual-intro"><h1>User guide<span>.</span></h1><p>Run your first request, connect a GPU server, or bring a checkpoint of your own. The browser and terminal control the same workers and share deployment history.</p>
-      <div class="actions"><a class="button" href="#browser">Use the browser <span aria-hidden="true">↓</span></a><a class="secondary" href="#terminal">Use the terminal ↓</a></div>
+    <div class="manual-intro"><h1>User guide<span>.</span></h1><p>Start by <a href="#setup">cloning the repository</a>. Then deploy your first model using the web UI or the command-line interface (CLI). Both interfaces share the same workers and deployment history.</p>
+      <div class="actions"><a class="button" href="#browser">Web UI quickstart <span aria-hidden="true">↓</span></a><a class="secondary" href="#terminal">CLI quickstart <span aria-hidden="true">↓</span></a></div>
     </div>
     <div class="manual-layout">
-      <aside><nav aria-label="Guide contents"><strong>In this guide</strong><a href="#setup">Clone the repository</a><a href="#browser">Browser walkthrough</a><a href="#terminal">Terminal walkthrough</a><a href="#device">Connect a device</a><a href="#model">Bring a checkpoint</a><a href="#adapt">Design an adapter</a><a href="#verify">Verify a model on hardware</a><a href="#troubleshoot">Troubleshooting</a></nav></aside>
+      <aside><nav aria-label="Guide contents"><strong>In this guide</strong><a href="#setup">Clone the repository</a><a href="#browser">Web UI quickstart</a><a href="#terminal">CLI quickstart</a><a href="#device">Connect a device</a><a href="#model">Bring a checkpoint</a><a href="#adapt">Design an adapter</a><a href="#verify">Verify a model on hardware</a><a href="#troubleshoot">Troubleshooting</a></nav></aside>
       <article>
         <section id="setup"><h2>Clone the repository</h2>
           <p>On the machine where the workbench will run, open a terminal in the folder where you keep projects. You need Git, Python 3.10 or later, and a GitHub account with access to the private repository. If Git prompts you, authenticate with that account.</p>
           <pre><code>git clone https://github.com/Junzhou-Chen/FlashRT-Desk.git
 cd FlashRT-Desk</code></pre>
-          <p>Run the following commands from this directory. Choose the <a href="#browser">browser walkthrough</a> for a graphical interface or the <a href="#terminal">terminal walkthrough</a> for a headless session. The built-in Desk Guide runs with the Python standard library.</p>
+          <p>From this directory, follow the <a href="#browser">Web UI quickstart</a> to deploy in your browser or the <a href="#terminal">CLI quickstart</a> to deploy from a shell. The built-in Desk Guide runs with the Python standard library.</p>
         </section>
-        <section id="browser"><h2>Deploy from the browser</h2>
+        <section id="browser"><h2>Web UI quickstart</h2>
           <p>After <a href="#setup">cloning the repository</a>, start the workbench from the <code>FlashRT-Desk</code> directory. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong> inside that folder.</p>
           <pre><code>python3 -m flashrt_desk</code></pre>
           <p>Your browser opens the workbench at the loopback address printed in the terminal.</p>
@@ -33,7 +33,7 @@ cd FlashRT-Desk</code></pre>
             <li><strong>Try a real model.</strong> Open <strong>Model library</strong>, choose <strong>Qwen3-0.6B</strong> and the target device. For a server with prepared weights, set the absolute checkpoint path on that server, choose <strong>Use only local weights or cached files</strong> and select its backend. Ask “What is two plus three?” and check the answer contains 5.</li></ol>
           <p>For visual question answering, upload a picture and type a question. Classification takes an image and returns ranked labels. Text-to-image and text-to-video presets take a prompt and display a PNG or an animated WebP.</p>
         </section>
-        <section id="terminal"><h2>Deploy from the terminal</h2>
+        <section id="terminal"><h2>CLI quickstart</h2>
           <p>First <a href="#setup">clone the repository and enter its directory</a>. Start the controller there and leave it running. To keep everything on a server, clone there and use two shells on that server.</p>
           <pre><code>python3 -m flashrt_desk --no-browser</code></pre>
           <p>Open a second shell in the folder where you ran <code>git clone</code>. Enter the same checkout and define this shortcut. The deploy command waits for the worker and prints its ID.</p>
@@ -60,7 +60,7 @@ desk stop "$run"</code></pre>
           <p>A device entry identifies a host <em>and its Python interpreter</em>. The controller starts a worker through OpenSSH. The worker imports its own PyTorch and model libraries, so the controller can be a lightweight laptop.</p>
           <ol><li><strong>Prepare the target.</strong> Use an existing model environment or install a PyTorch build for that machine's accelerator. With a checkout on the target, run <code>python -m pip install '.[text]'</code> using its interpreter for chat, <code>'.[vision]'</code> for image tasks or <code>'.[generation]'</code> for diffusion. Place a complete checkpoint on the target if you will run offline.</li>
           <li><strong>Confirm the route.</strong> From the controller, connect once with <code>ssh lab-gpu</code> and verify the host identity. If a gateway is required, use <code>ssh -J gateway lab-gpu</code>. Configure key-based login or an SSH agent. For a password-only target behind a jump host, enter the jump host in Desk and follow <strong>SSH password sign-in</strong> on its device card.</li>
-          <li><strong>Register and probe.</strong> In <strong>Devices → Add device</strong>, choose <strong>Remote SSH</strong> and fill in the host, optional jump host and target interpreter. Select <strong>Save device</strong>, then inspect the environment check. The terminal equivalent is <code>desk add-device</code> with optional <code>--jump-host gateway</code>, followed by <code>desk probe ID</code>. Confirm the expected backend and GPU in the probe output.</li>
+          <li><strong>Register and probe.</strong> In <strong>Devices → Add device</strong>, choose <strong>Remote SSH</strong> and fill in the host, optional jump host and target interpreter. Select <strong>Save device</strong>, then inspect the environment check. The CLI equivalent is <code>desk add-device</code> with optional <code>--jump-host gateway</code>, followed by <code>desk probe ID</code>. Confirm the expected backend and GPU in the probe output.</li>
           <li><strong>Set defaults.</strong> In <strong>Devices → Settings</strong>, choose an existing worker directory and optionally select <strong>Use this device for new deployments</strong>. Under <strong>Model weights on this device</strong> save each model's checkpoint folder. An explicit source at deployment time overrides it. The CLI always asks you to select a device explicitly.</li></ol>
           <p>The same model preset can use CUDA on a DGX or GeForce card. The two machines can require different PyTorch builds, precision or memory settings. ROCm is selectable when a HIP-enabled PyTorch detects an AMD GPU; it awaits a hardware validation here. Apple MPS has an earlier ViT classification check. A successful probe establishes device visibility. A model request establishes coverage for that model and device.</p>
         </section>

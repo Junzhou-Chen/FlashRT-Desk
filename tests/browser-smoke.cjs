@@ -42,8 +42,12 @@ async function main() {
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
     await page.getByRole("link", { name: "User guide", exact: true }).click();
     await page.getByRole("heading", { name: "User guide." }).waitFor();
-    await page.getByRole("link", { name: "Use the terminal" }).click();
-    assert.equal(new URL(page.url()).hash, "#terminal");
+    const intro = page.locator(".manual-intro");
+    for (const [label, hash] of [["Web UI quickstart", "#browser"], ["CLI quickstart", "#terminal"]]) {
+      await intro.getByRole("link", { name: label, exact: true }).click();
+      assert.equal(new URL(page.url()).hash, hash);
+      await page.locator(hash).getByRole("heading", { name: label, exact: true }).waitFor();
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.getByRole("link", { name: "Design an adapter" }).click();

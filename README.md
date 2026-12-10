@@ -11,13 +11,13 @@ git clone https://github.com/Junzhou-Chen/FlashRT-Desk.git
 cd FlashRT-Desk
 ```
 
-From this directory, run `python3 -m flashrt_desk` to open the browser, or follow the [terminal-only quick start](#terminal-only-quick-start). The built-in Desk Guide uses only the Python standard library. You can add a GPU server and its model weights later.
+From this directory, run `python3 -m flashrt_desk` to open the web UI, or follow the [CLI quickstart](#cli-quickstart) to deploy from the command line. The built-in Desk Guide uses only the Python standard library. You can add a GPU server and its model weights later.
 
 ![FlashRT Desk deployment overview](docs/workbench.png)
 
-[Browser walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#browser) · [Terminal walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#terminal) · [Model and hardware adaptation](https://junzhouchen.com/FlashRT-Desk/guide.html#adapt) · [Hardware results](https://junzhouchen.com/FlashRT-Desk/#models)
+[Web UI quickstart](https://junzhouchen.com/FlashRT-Desk/guide.html#browser) · [CLI quickstart](https://junzhouchen.com/FlashRT-Desk/guide.html#terminal) · [Model and hardware adaptation](https://junzhouchen.com/FlashRT-Desk/guide.html#adapt) · [Hardware results](https://junzhouchen.com/FlashRT-Desk/#models)
 
-The controller runs on whichever machine starts the workbench. A device is an interpreter on that machine or on an SSH server. A model is a preset or an imported checkpoint. A deployment joins one model to one device, starts a worker and gives you a run ID. The browser and terminal can inspect and use the same run.
+The controller runs on whichever machine starts the workbench. A device is an interpreter on that machine or on an SSH server. A model is a preset or an imported checkpoint. A deployment joins one model to one device, starts a worker and gives you a run ID. You can inspect the same run and send requests through either the web UI or the command-line interface (CLI).
 
 Open **Resources → User guide** in the workbench for the bundled offline instructions. The same [guide in the repository](docs/guide.html) is published on the project site.
 
@@ -42,7 +42,9 @@ python3 -m pip install '.[desktop]'
 python3 -m flashrt_desk --desktop
 ```
 
-### Terminal-only quick start
+<a id="terminal-only-quick-start"></a>
+
+### CLI quickstart
 
 First [clone the repository and enter its directory](#clone-the-repository). Start the controller there and leave it running. To keep the controller, inference and outputs on a server, clone there and use two terminals on that server.
 
