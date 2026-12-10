@@ -230,6 +230,102 @@ footer {
   padding-block: 24px;
   font-size: 13px;
 }
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: .6rem;
+  background: white;
+}
+.manual-intro {
+  padding-block: clamp(40px, 6vw, 84px);
+}
+.manual-intro p {
+  margin-top: 1rem;
+  max-width: 64ch;
+  font-size: 18px;
+}
+.manual-layout {
+  display: grid;
+  grid-template-columns: minmax(165px, 0.28fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 48px);
+  margin-bottom: 4rem;
+}
+.manual-layout aside {
+  position: sticky;
+  top: 1.5rem;
+}
+.manual-layout nav {
+  display: grid;
+  min-height: auto;
+  gap: .55rem;
+  justify-content: start;
+  margin: 0;
+  padding: 1.25rem 0;
+  font-size: 14px;
+}
+.manual-layout nav strong {
+  margin-bottom: .4rem;
+}
+.manual-layout nav a:hover {
+  color: var(--purple);
+  text-decoration: underline;
+}
+.manual article {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding-inline: clamp(18px, 4vw, 44px);
+  min-width: 0;
+}
+.manual article section {
+  padding-block: 2rem;
+  scroll-margin-top: 1rem;
+}
+.manual article section + section {
+  border-top: 1px solid var(--border);
+}
+.manual article h2 {
+  font-size: clamp(24px, 3vw, 34px);
+}
+.manual article h3 {
+  margin: 1.5rem 0 .5rem;
+}
+.manual article p, .manual article pre, .manual article .table-wrap {
+  margin-top: .85rem;
+}
+.manual li + li, .fields-list dt {
+  margin-top: .65rem;
+}
+.manual p code, .manual li code, .manual dd code, .manual td code {
+  overflow-wrap: anywhere;
+  background: #f0effb;
+  padding: .07em .25em;
+  border-radius: 3px;
+}
+.manual pre {
+  line-height: 1.55;
+}
+.manual td {
+  vertical-align: top;
+  line-height: 1.55;
+  min-width: 8em;
+}
+.manual td:nth-child(2) {
+  font-weight: normal;
+}
+.fields-list dt {
+  font-weight: 650;
+}
+.fields-list dd {
+  color: var(--muted);
+  margin: .25rem 0 .75rem;
+  line-height: 1.6;
+}
 @media (max-width: 820px) {
   .hero,
   .start {
@@ -241,6 +337,19 @@ footer {
   .start {
     gap: 24px;
   }
+  .manual-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manual-layout aside {
+    position: static;
+  }
+  .manual-layout nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 0;
+  }
+  .manual-layout nav strong {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 530px) {
   nav {
@@ -251,9 +360,7 @@ footer {
     font-size: 12px;
     gap: 10px;
   }
-  .navlinks a:nth-child(2) {
-    display: none;
-  }
+  header nav { flex-wrap: wrap; padding-block: 8px; }
   .brand {
     font-size: 18px;
   }

@@ -82,6 +82,12 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/deployments/([a-z0-9]+)", path)
             if m:
                 return self.respond(200, desk.detail(m.group(1)))
+            if path in ("/guide.html", "/site.css"):
+                name = path[1:]
+                for directory in (HERE / "manual", HERE.parent / "docs"):
+                    asset = directory / name
+                    if asset.is_file():
+                        return self.respond(200, asset.read_bytes(), mimetypes.guess_type(name)[0])
             root = (HERE / "static").resolve()
             item = (root / (path.strip("/") or "index.html")).resolve()
             if item.is_relative_to(root) and item.is_file():

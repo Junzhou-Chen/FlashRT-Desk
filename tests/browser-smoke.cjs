@@ -40,6 +40,16 @@ async function main() {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(address);
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await page.getByRole("link", { name: "User guide", exact: true }).click();
+    await page.getByRole("heading", { name: "User guide." }).waitFor();
+    await page.getByRole("link", { name: "Use the terminal" }).click();
+    assert.equal(new URL(page.url()).hash, "#terminal");
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.getByRole("link", { name: "Design an adapter" }).click();
+    assert.equal(new URL(page.url()).hash, "#adapt");
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto(address);
     await page.getByRole("button", { name: "Try Desk Guide" }).click();
     assert.equal(
       await page.getByLabel("Model", { exact: true }).inputValue(),

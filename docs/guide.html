@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Deploy a model from the browser or terminal, connect an SSH worker, and verify a new model on a new device.">
+  <title>User guide · FlashRT Desk</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="manual">
+  <a class="skip" href="#browser">Skip to instructions</a>
+  <header><nav aria-label="Main navigation"><a class="brand" href="./"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="https://junzhouchen.com/FlashRT-Desk/#models">Hardware results</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
+  <main>
+    <div class="manual-intro"><h1>User guide<span>.</span></h1><p>Run your first request, connect a GPU server, or bring a checkpoint of your own. The browser and terminal control the same workers and share deployment history.</p>
+      <div class="actions"><a class="button" href="#browser">Use the browser <span aria-hidden="true">↓</span></a><a class="secondary" href="#terminal">Use the terminal ↓</a></div>
+    </div>
+    <div class="manual-layout">
+      <aside><nav aria-label="Guide contents"><strong>In this guide</strong><a href="#browser">Browser walkthrough</a><a href="#terminal">Terminal walkthrough</a><a href="#device">Connect a device</a><a href="#model">Bring a checkpoint</a><a href="#adapt">Design an adapter</a><a href="#verify">Verify a model on hardware</a><a href="#troubleshoot">Troubleshooting</a></nav></aside>
+      <article>
+        <section id="browser"><h2>Deploy from the browser</h2>
+          <p>Start from a checkout with Python 3.10 or later. On macOS, double-click <strong>Open FlashRT Desk.command</strong>. On another system, run <code>python3 -m flashrt_desk</code> from the repository root. The printed loopback address opens your own workbench. The public project site contains documentation.</p>
+          <ol><li><strong>Make a first request.</strong> In a fresh workspace choose <strong>Try Desk Guide</strong>. In an existing workspace open <strong>New deployment</strong> and choose <strong>Desk Guide</strong>. This built-in example runs with Python alone. For an entirely remote test, register the server first and select it under <strong>Device</strong>.</li>
+            <li><strong>Start the worker.</strong> Select <strong>Start deployment</strong>. The detail view changes from <strong>Starting</strong> to <strong>Running</strong>. During model loading, follow the log here.</li>
+            <li><strong>Check the answer.</strong> Choose <strong>Run test</strong> with the example question about connecting a remote device. Look for an answer describing SSH. Select <strong>Stop service</strong> when finished. Reopen the record under <strong>Deployments</strong> to inspect logs or redeploy.</li>
+            <li><strong>Try a real model.</strong> Open <strong>Model library</strong>, choose <strong>Qwen3-0.6B</strong> and the target device. For a server with prepared weights, set the absolute checkpoint path on that server, choose <strong>Use only local weights or cached files</strong> and select its backend. Ask “What is two plus three?” and check the answer contains 5.</li></ol>
+          <p>For visual question answering, upload a picture and type a question. Classification takes an image and returns ranked labels. Text-to-image and text-to-video presets take a prompt and display a PNG or an animated WebP.</p>
+        </section>
+        <section id="terminal"><h2>Deploy from the terminal</h2>
+          <p>In a shell on the machine that will host the controller, start the service and leave it running. To keep everything on a server, use two shells on that server. The first example uses only the standard library.</p>
+          <pre><code>python3 -m flashrt_desk --no-browser</code></pre>
+          <p>In a second shell in the same checkout, define this shortcut. Each deployment command waits for the worker and prints its ID. Logs and wait messages go to standard error during startup when applicable.</p>
+          <pre><code>desk() { python3 -m flashrt_desk.cli "$@"; }
+desk devices
+run=$(desk deploy desk-guide --device local --target cpu)
+desk ask "$run" --text "How do I connect to a remote device?"
+desk status "$run"
+desk stop "$run"</code></pre>
+          <p>The device ID <code>local</code> refers to the controller host. A successful stop prints <code>stopped</code>. If you installed the project with pip, <code>flashrt-ctl</code> runs the same commands. For another controller port use <code>flashrt-ctl --port 7811 devices</code>.</p>
+          <h3>A model on an SSH worker</h3>
+          <p>Replace <code>lab-gpu</code>, the interpreter and the checkpoint directory with your own values. An existing registration is listed by <code>desk devices</code>. Use its ID on subsequent visits.</p>
+          <pre><code>gpu=$(desk add-device "Lab GPU" --host lab-gpu --python /srv/desk-env/bin/python)
+desk probe "$gpu"
+run=$(desk deploy qwen3-small --device "$gpu" --target cuda \
+  --source /srv/models/Qwen3-0.6B --offline)
+desk ask "$run" --text "What is two plus three?" --limit 32
+desk stop "$run"</code></pre>
+          <p>Use <code>desk runs</code> to recover a deployment ID. For a slow load use <code>--wait 0</code> to get the ID immediately, then <code>desk status ID</code>. A client-side wait timeout leaves the worker available to inspect or stop.</p>
+          <p>On a running visual assistant use <code>desk ask ID --image photo.jpg --text "What color is the cup?"</code>. For a running image generator use <code>desk ask ID --text "A ceramic cup" --output cup.png</code>. Use a new filename. Input and output files are on the terminal client's machine. The model's weights are on the worker.</p>
+        </section>
+        <section id="device"><h2>Connect a device</h2>
+          <p>A device entry identifies a host <em>and its Python interpreter</em>. The controller starts a worker through OpenSSH. The worker imports its own PyTorch and model libraries, so the controller can be a lightweight laptop.</p>
+          <ol><li><strong>Prepare the target.</strong> Use an existing model environment or install a PyTorch build for that machine's accelerator. With a checkout on the target, run <code>python -m pip install '.[text]'</code> using its interpreter for chat, <code>'.[vision]'</code> for image tasks or <code>'.[generation]'</code> for diffusion. Place a complete checkpoint on the target if you will run offline.</li>
+          <li><strong>Confirm the route.</strong> From the controller, connect once with <code>ssh lab-gpu</code> and verify the host identity. If a gateway is required, use <code>ssh -J gateway lab-gpu</code>. Configure key-based login or an SSH agent. For a password-only target behind a jump host, enter the jump host in Desk and follow <strong>SSH password sign-in</strong> on its device card.</li>
+          <li><strong>Register and probe.</strong> In <strong>Devices → Add device</strong>, choose <strong>Remote SSH</strong> and fill in the host, optional jump host and target interpreter. Select <strong>Save device</strong>, then inspect the environment check. The terminal equivalent is <code>desk add-device</code> with optional <code>--jump-host gateway</code>, followed by <code>desk probe ID</code>. Confirm the expected backend and GPU in the probe output.</li>
+          <li><strong>Set defaults.</strong> In <strong>Devices → Settings</strong>, choose an existing worker directory and optionally select <strong>Use this device for new deployments</strong>. Under <strong>Model weights on this device</strong> save each model's checkpoint folder. An explicit source at deployment time overrides it. The CLI always asks you to select a device explicitly.</li></ol>
+          <p>The same model preset can use CUDA on a DGX or GeForce card. The two machines can require different PyTorch builds, precision or memory settings. ROCm is selectable when a HIP-enabled PyTorch detects an AMD GPU; it awaits a hardware validation here. Apple MPS has an earlier ViT classification check. A successful probe establishes device visibility. A model request establishes coverage for that model and device.</p>
+        </section>
+        <section id="model"><h2>Bring a checkpoint</h2>
+          <p>Import a model when an existing preset already matches its processor, loading API, input and output. Choose by task and architecture. For diffusion, also match the scheduler assumptions, resolution, frame count and sampling settings.</p>
+          <ol><li>Open <strong>Model library → Import model</strong>. Enter a display name, choose a <strong>Compatible preset</strong> and set a model ID or a path on the target machine.</li>
+          <li>For example, import a Qwen3-0.6B chat checkpoint using <strong>Qwen3-0.6B</strong>. Confirm it has the tokenizer and chat template for the Transformers causal-language-model adapter. Select its device when deploying.</li>
+          <li>Check a known answer and a second, different prompt. For a visual assistant, also change the image. A valid-looking answer to the first request can hide an ignored prompt or image.</li></ol>
+          <pre><code>model=$(desk import-model "My Qwen chat" --preset qwen3-small \
+  --source /srv/models/my-qwen-chat)
+run=$(desk deploy "$model" --device "$gpu" --target cuda --offline)
+desk ask "$run" --text "What is two plus three?"
+desk stop "$run"</code></pre>
+          <p>Import saves a workspace entry and inherits the preset's generation settings. SDXL Turbo's two steps and zero guidance illustrate why a standard SDXL checkpoint needs its own preset. Use the contributor path below if the loader, preprocessing or sampling contract changes.</p>
+        </section>
+        <section id="adapt"><h2>Design a model or hardware adapter</h2>
+          <p>Keep three decisions separate: what the model consumes and produces, what the device can execute, and which settings work for that particular pair. A text prompt and expected answer can follow the model across machines. A GPU-specific precision setting needs fresh evidence on each target.</p>
+          <div class="table-wrap"><table><thead><tr><th>Change</th><th>Reuse</th><th>Work to do</th></tr></thead><tbody>
+          <tr><td>New weights, same model interface</td><td>Loader, task form, output viewer, device support</td><td>Import a compatible preset. Supply the snapshot and processor. Run known-answer or media checks.</td></tr>
+          <tr><td>Different sampling recipe</td><td>Diffusion adapter and existing media viewer</td><td>Add a built-in entry in <code>catalog.json</code> with its own generation settings. Verify the actual dimensions, frames and sample quality.</td></tr>
+          <tr><td>New model interface</td><td>Worker lifecycle, SSH, history and logs</td><td>Implement load, input conversion and inference in <code>runner.py</code>. For new data types also extend API validation, CLI serialization, browser forms and fixtures.</td></tr>
+          <tr><td>New machine, existing backend</td><td>Task adapter and checkpoint</td><td>Register its interpreter, probe, choose a supported dtype and run a fixture on an explicit backend. Save weight paths per machine.</td></tr>
+          <tr><td>New compute backend</td><td>Model semantics, reference outputs and lifecycle</td><td>Implement device discovery, tensor placement and precision policy. Extend the server target allowlist, UI target choices and smoke-test selector. Exercise missing operators, memory pressure and worker shutdown.</td></tr>
+          </tbody></table></div>
+          <h3>When both the model and the hardware are new</h3>
+          <p>First run the new model on a known device and compare its output with the upstream reference. Then run a known model on the new device to check the runtime and transfers. Finally run the new pair with an explicit backend and the same fixture. When an intermediate combination is unavailable, mark its evidence as missing and isolate preprocessing, a small backend operation and the full forward pass separately.</p>
+          <p><strong>Worked example.</strong> A compatible Qwen chat fine-tune moving from a CUDA server to an AMD workstation keeps the tokenizer, prompt template, generation limits and answer checks. The AMD side needs a ROCm-capable interpreter, device discovery and an end-to-end pass. A CUDA-only quantized kernel needs its own ROCm implementation or a measured compatible fallback. Record which path actually ran. For a robot policy such as π0.5, new work also includes the camera and state input, action normalization and output shape. A chat preset cannot represent that contract.</p>
+          <h3>Proposed compatibility records</h3>
+          <p>As coverage grows, store one verification record per model revision, device and execution configuration. The current smoke harness writes per-run results; a persistent registry and automatic recipe selection are proposed extensions.</p>
+          <dl class="fields-list"><dt>Model</dt><dd>Checkpoint and processor revisions, adapter, input and output shapes, sampling settings, reference input and expected output.</dd><dt>Device</dt><dd>Architecture, driver, runtime and framework versions, backend, available memory and supported precision.</dd><dt>Verified combination</dt><dd>Actual backend and dtype, recipe changes, fixture and quality threshold, pass or error, load and request times. Tie optional speed claims to a separately measured same-device baseline.</dd></dl>
+          <p>Offer a verified configuration when all relevant versions and settings match. For a new pair, try the model's reference path on the selected backend and label the result as unverified until it passes. Keep a failed result with its failing stage. Changed weights, inputs, precision, kernels or drivers warrant checking the affected pair again.</p>
+        </section>
+        <section id="verify"><h2>Verify a model on hardware</h2>
+          <p>From a checkout on the target machine, run the harness with the model interpreter and Pillow installed. Create a source map whose values are real directories on that machine, then choose an explicit backend. The example writes the result on the machine running the command.</p>
+          <pre><code>printf '%s\n' '{"qwen3-small": "/srv/models/Qwen3-0.6B"}' &gt; paths.json
+python tests/device_smoke.py --standalone --offline --target cuda \
+  --source-map paths.json --results runs.jsonl qwen3-small</code></pre>
+          <p>Inspect the last record for <code>passed</code>, <code>backend</code>, <code>load_s</code>, <code>request_ms</code> and the output check. An unsuccessful attempt records an error. Standalone mode creates a temporary workspace, so use a running workbench and <code>--device ID</code> for a model imported into an existing workspace. Use <code>--media samples</code> for generated media. For a classifier supply <code>--classification-image photo.jpg --expected-label cat</code>. Passing one fixture establishes a deployment check; a performance claim needs repeated, matched-baseline measurements.</p>
+        </section>
+        <section id="troubleshoot"><h2>Troubleshooting</h2>
+          <dl class="fields-list"><dt>SSH fails</dt><dd>Try the same host and jump host from the controller. Check the fingerprint, authentication and absolute interpreter path. The device card shows the last probe error.</dd><dt>Only CPU appears</dt><dd>Probe the exact interpreter that will load the model. Check its PyTorch build and accelerator visibility. Select a specific backend during verification so automatic CPU fallback cannot hide a setup error.</dd><dt>Weights missing or access denied</dt><dd>Check the path and model files as the worker account. For a gated checkpoint, ensure that account has access, or use an existing complete snapshot with offline loading.</dd><dt>Out of memory</dt><dd>Read the worker logs and check free memory on the device. Stop your unused workers or use a smaller model. Our RTX 5090 CogVideoX run recovered with tiled VAE decoding at the same frame count and resolution.</dd><dt>Deployment already active</dt><dd>Open the existing record under Deployments or use <code>desk runs</code>. Reuse its ID to send a request or stop it before relaunching the same settings.</dd></dl>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer><strong>FlashRT Desk</strong><a href="#browser">Back to instructions ↑</a></footer>
+</body>
+</html>

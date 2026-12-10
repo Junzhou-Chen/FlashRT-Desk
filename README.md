@@ -4,7 +4,11 @@ Deploy a model on your computer or an SSH host, send it a test request, and insp
 
 ![FlashRT Desk deployment overview](docs/workbench.png)
 
-[Project page and hardware verification results](https://junzhouchen.com/FlashRT-Desk/)
+[Browser walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#browser) · [Terminal walkthrough](https://junzhouchen.com/FlashRT-Desk/guide.html#terminal) · [Model and hardware adaptation](https://junzhouchen.com/FlashRT-Desk/guide.html#adapt) · [Hardware results](https://junzhouchen.com/FlashRT-Desk/#models)
+
+The controller runs on whichever machine starts the workbench. A device is an interpreter on that machine or on an SSH server. A model is a preset or an imported checkpoint. A deployment joins one model to one device, starts a worker and gives you a run ID. The browser and terminal can inspect and use the same run.
+
+Open **Resources → User guide** in the workbench for the bundled offline instructions. The same [guide in the repository](docs/guide.html) is published on the project site.
 
 ## Run your first deployment
 
@@ -26,6 +30,43 @@ For a standalone desktop window, install the desktop extra in the workbench envi
 python3 -m pip install '.[desktop]'
 python3 -m flashrt_desk --desktop
 ```
+
+### Terminal-only quick start
+
+From a checkout, run the controller in one terminal. Keep it running while using the second terminal. To keep the controller, inference and outputs on a server, open both terminals on that server.
+
+```sh
+python3 -m flashrt_desk --no-browser
+```
+
+In a second shell at the same checkout, define a shortcut and exercise the full lifecycle. The bundled guide model searches four help entries with Python alone.
+
+```sh
+desk() { python3 -m flashrt_desk.cli "$@"; }
+desk models
+desk devices
+run=$(desk deploy desk-guide --device local --target cpu)
+desk ask "$run" --text "How do I connect to a remote device?"
+desk status "$run"
+desk stop "$run"
+```
+
+The first successful answer mentions SSH. The final command prints `stopped`. The `local` ID means the controller host. Use an SSH device ID to run on another computer. An installed package also provides `flashrt-ctl`. Use `flashrt-ctl --help` for commands and `flashrt-ctl deploy --help` for loading options.
+
+### First GPU request over SSH
+
+Run these commands in the second shell. Replace the host alias, target Python and target checkpoint path with real values. Register a given host/interpreter once. If it already exists, use the ID from `desk devices`. Add `--jump-host gateway` to the registration when needed.
+
+```sh
+gpu=$(desk add-device "Lab GPU" --host lab-gpu --python /srv/desk-env/bin/python)
+desk probe "$gpu"
+run=$(desk deploy qwen3-small --device "$gpu" --target cuda \
+  --source /srv/models/Qwen3-0.6B --offline)
+desk ask "$run" --text "What is two plus three?" --limit 32
+desk stop "$run"
+```
+
+Check that the probe lists the intended backend under `devices`. On a machine with configured weight paths, omit `--source` to use its saved offline path. By default `deploy` waits for readiness and prints the ID to stdout. For a long load, use `--wait 0`, then `desk status ID`. Recover a forgotten ID with `desk runs`. For image questions add `--image photo.jpg`; for generated media use a fresh destination such as `--output sample.webp` for a video. Those files reside on the client running the command.
 
 ## Deploy a model on your hardware
 
@@ -81,6 +122,36 @@ See the [DGX Spark and RTX 5090 results](https://junzhouchen.com/FlashRT-Desk/#m
 
 Use English for interface text, worker messages, sample prompts, documentation and test fixtures.
 
+**Importing a checkpoint** registers weights in the controller's SQLite workspace. A compatible fine-tune needs the expected tokenizer or processor, chat template, weight format and output shape. For example, to test a Qwen3 chat checkpoint on the GPU registered above:
+
+```sh
+model=$(desk import-model "My Qwen chat" --preset qwen3-small --source /srv/models/my-qwen-chat)
+run=$(desk deploy "$model" --device "$gpu" --target cuda --offline)
+desk ask "$run" --text "What is two plus three?"
+desk stop "$run"
+```
+
+**Shipping a preset** makes a model available in every new workspace. For a compatible family, add its public metadata and model ID to `flashrt_desk/catalog.json`. For diffusion also copy a compatible generation profile and set its actual width, height, steps, guidance and video settings. Restart the controller to read the new catalog. Exercise loading, a known input and a different input, then stop the worker on the target device.
+
+For example, add an object like this to the catalog array for a compatible instruction-tuned checkpoint. Choose a unique ID and replace the example source with a real repository. Device-specific weight paths belong in device settings.
+
+```json
+{
+  "id": "lab-qwen-chat",
+  "name": "Lab Qwen Chat",
+  "author": "Lab",
+  "kind": "Chat",
+  "adapter": "chat",
+  "source": "example-org/lab-qwen-chat",
+  "group": "qwen",
+  "mark": "Q",
+  "description": "Answer text questions using the lab's Qwen chat checkpoint.",
+  "example": "What is two plus three?"
+}
+```
+
+The SSH worker is shipped as one self-contained Python file. If you add a loader in an adjacent module, also update worker delivery or package it in the target interpreter. A successful import on the controller alone will miss this failure on a fresh SSH host.
+
 | What you are adding | What to change |
 | --- | --- |
 | A model compatible with an existing adapter | Choose **Model library → Import model** and specify the name, compatible preset and weights. The imported model inherits that preset's sampling and output settings. Check the chat template, input processing, outputs and weight format. The SDXL Turbo preset uses two steps and zero guidance. Standard SDXL needs its own sampling settings. |
@@ -88,12 +159,15 @@ Use English for interface text, worker messages, sample prompts, documentation a
 | A different inference engine or model interface | Declare dependencies and implement loading and inference in `flashrt_desk/runner.py`. Add its preset in `catalog.json`. A new input or output type, such as audio or robot actions, also needs request validation and a corresponding test form or output view. The same device, log and deployment infrastructure can serve FlashRT kernels, vLLM or SGLang adapters added later. |
 | A compute backend | Implement detection, device mapping and precision selection in the worker. Register the backend in the service and the deployment selector. Verify a load, inference and stop cycle on actual hardware and check operator and weight-format support. |
 
+When **both are new**, validate the model against its upstream reference on known hardware, validate the new backend with an existing model, then run the new pair. Reuse the model's fixtures. Record the checkpoint/processor revision, hardware architecture, driver/runtime, actual backend and dtype, sampling settings and observed quality. An unsupported operator or weight format belongs to that combination. A probe alone establishes device visibility. The [adaptation guide](https://junzhouchen.com/FlashRT-Desk/guide.html#adapt) works through a CUDA-to-ROCm example and specifies a proposed compatibility record for future releases.
+
 ### Repository layout
 
 | Path | Responsibility |
 | --- | --- |
 | `flashrt_desk/static/` | Overview, model library, devices, deployment history and inference forms |
 | `flashrt_desk/server.py` | Local HTTP API, request validation and static files |
+| `flashrt_desk/cli.py` | Terminal client of the same local API |
 | `flashrt_desk/service.py` | SQLite, deployment state, local and SSH workers, logs and request forwarding |
 | `flashrt_desk/runner.py` | Device detection, model loading, inference and the JSON Lines worker protocol |
 | `flashrt_desk/catalog.json` | Model presets |

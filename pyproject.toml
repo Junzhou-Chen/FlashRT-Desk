@@ -17,6 +17,14 @@ generation = ["torch>=2.4", "diffusers>=0.30,<1", "transformers>=4.53,<5", "acce
 
 [project.scripts]
 flashrt-desk = "flashrt_desk.__main__:main"
+flashrt-ctl = "flashrt_desk.cli:main"
+
+[tool.setuptools]
+packages = ["flashrt_desk", "flashrt_desk.manual"]
+
+[tool.setuptools.package-dir]
+"flashrt_desk.manual" = "docs"
 
 [tool.setuptools.package-data]
 flashrt_desk = ["catalog.json", "static/*", "static/assets/*"]
+"flashrt_desk.manual" = ["guide.html", "site.css"]

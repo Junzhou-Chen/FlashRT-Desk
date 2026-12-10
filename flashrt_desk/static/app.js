@@ -162,6 +162,9 @@ function frame() {
     '</nav><div class="navcap second">Resources</div><nav>' +
     item("models", "cube") +
     item("devices", "cpu") +
+    '<a class="navitem" href="/guide.html" aria-label="User guide">' +
+    icon("book") +
+    '<span>User guide</span></a>' +
     '</nav></div><div class="railfoot"><span class="appicon">' +
     icon("terminal", 17) +
     "</span><div><strong>Local workspace</strong><small>FlashRT Desk · v0.1.0</small></div></div>";
@@ -485,7 +488,7 @@ function deploymentForm(id = "", previous = null) {
       esc(previous?.source || m.source) +
       '" required></label><label class="check"><input name="offline" type="checkbox" ' +
       (previous?.offline ? "checked" : "") +
-      ">Use only local weights or cached files</label>",
+      '>Use only local weights or cached files</label><p class="formnote"><a href="/guide.html#browser" target="_blank" rel="noopener">Deployment walkthrough ↗</a></p>',
     "Start deployment",
     async (f) => {
       const j = await api("deployments", {
@@ -695,7 +698,7 @@ function importForm() {
             "</option>",
         )
         .join("") +
-      '</select></label><label>Model ID or absolute weights path<input name="source" required placeholder="organization/model-name"></label>',
+      '</select></label><label>Model ID or absolute weights path<input name="source" required placeholder="organization/model-name"></label><p class="formnote"><a href="/guide.html#model" target="_blank" rel="noopener">How to choose a compatible preset ↗</a></p>',
     "Import model",
     async (f) => {
       await api("models", {

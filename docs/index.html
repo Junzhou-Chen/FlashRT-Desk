@@ -8,10 +8,10 @@
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
-  <header><nav aria-label="Main navigation"><a class="brand" href="#top"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="#models">Tested models</a><a href="#start">Quick start</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
+  <header><nav aria-label="Main navigation"><a class="brand" href="#top"><span class="mark" aria-hidden="true">ϟ</span>FlashRT <span>Desk</span></a><div class="navlinks"><a href="#models">Tested models</a><a href="guide.html">User guide</a><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">GitHub ↗</a></div></nav></header>
   <main id="top">
     <section class="hero">
-      <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="#start">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
+      <div class="intro"><h1>Deploy models on your own hardware<span>.</span></h1><p>Choose a model, start a worker and test its output from one window. Run it on your computer or connect to a GPU server over SSH.</p><div class="actions"><a class="button" href="guide.html#browser">Get started <span aria-hidden="true">→</span></a><a class="secondary" href="#models">Explore tested models</a></div></div>
       <a class="preview" href="workbench.png" aria-label="Open full-size workbench screenshot"><img src="workbench.png" width="1440" height="960" alt="FlashRT Desk overview with the model library and deployment history."></a>
     </section>
     <section id="models" class="panel">
@@ -46,7 +46,7 @@
       <p class="note">Load is the time until a newly launched worker reported ready. Request is one round trip after loading and includes inference, output encoding and transport. These single requests establish deployment coverage. Measuring speedup requires a matched baseline and repeated runs.</p>
     </section>
     <section id="start" class="start"><div><h2>Quick start</h2><p>From a checkout of the project, run the command with Python 3.10 or later. On macOS you can also double-click <strong>Open FlashRT Desk.command</strong>.</p></div>
-      <div><pre><code>python3 -m flashrt_desk</code></pre><ol><li>Choose <strong>Try Desk Guide</strong> for a first offline deployment.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol></div>
+      <div><pre><code>python3 -m flashrt_desk</code></pre><ol><li>Choose <strong>Try Desk Guide</strong> for a first offline deployment.</li><li>Choose <strong>Start deployment</strong>, then <strong>Run test</strong>.</li><li>For a remote model, add an SSH device and select its Python environment and weights.</li></ol><p><a class="secondary" href="guide.html#terminal">Terminal walkthrough →</a> · <a class="secondary" href="guide.html#adapt">Model and hardware adaptation →</a></p></div>
     </section>
   </main>
   <footer><strong>FlashRT Desk</strong><a href="https://github.com/Junzhou-Chen/FlashRT-Desk">Source repository ↗</a></footer>
