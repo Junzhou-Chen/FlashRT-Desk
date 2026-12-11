@@ -1,0 +1,55 @@
+{
+  "name": "qwen3-4b-chat64",
+  "version": 1,
+  "status": "pinned before the campaign; use verbatim and do not redefine the workload",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "reference_precision": "bfloat16",
+    "checkpoint": "see ASSETS.md"
+  },
+  "request": {
+    "batch": 1,
+    "prompt": "one user message from workload.json, no system message",
+    "chat_template": {
+      "add_generation_prompt": true,
+      "enable_thinking": false
+    },
+    "decode": {
+      "new_tokens": 64,
+      "strategy": "greedy",
+      "eos": "suppressed: every request generates exactly 64 tokens"
+    }
+  },
+  "timing": {
+    "boundary": "From the prompt string in host memory to the generated text in host memory: chat templating, tokenization, prefill, 64 decode steps, transfer of the token ids to the host, detokenization. Model loading, graph capture, calibration and compilation are excluded.",
+    "clock": "time.perf_counter around one production call, with the device synchronized before the clock stops",
+    "warmup_runs_per_sample": 2,
+    "timed_reps_per_sample": 5,
+    "aggregation": "median of the 5 reps for each sample, then the mean of the 8 per-sample medians",
+    "report": [
+      "the 8 per-sample medians",
+      "their mean",
+      "the fastest and slowest single rep"
+    ],
+    "isolation": "one process per configuration; no other compute process on the GPU during timed sections; baseline and candidate measured in the same session"
+  },
+  "baseline": {
+    "definition": "Hugging Face Transformers, bfloat16 weights, model.generate with greedy decoding and the key-value cache, default attention implementation of the installed version, same timing boundary",
+    "ground_truth": "save the 64 generated token ids and the 64 next-token logit vectors (float32) of the baseline for every evaluation sample"
+  },
+  "correctness": {
+    "metric": "teacher-forced logit cosine",
+    "definition": "Feed the candidate the prompt and the baseline's 64 generated tokens (teacher forcing). At each of the 64 generation positions take the cosine between the candidate's next-token logits and the baseline's, computed in float32 over the full vocabulary. Average the 64 values per sample.",
+    "gate": "the per-sample mean is at least 0.99 for every evaluation sample",
+    "also_report": [
+      "the lowest single-position cosine per sample",
+      "the fraction of the 64 free-running greedy tokens that equal the baseline's, and the first position that differs"
+    ]
+  },
+  "splits": {
+    "evaluation": "workload.json, key evaluation (8 prompts): timing, ground truth and the correctness gate",
+    "calibration": "workload.json, key calibration (32 prompts): any calibration or tuning of quantization parameters",
+    "rule": "Evaluation prompts are never used for calibration. The driver holds a further set of prompts that the campaign does not see and re-measures the delivered commit on them."
+  },
+  "seed": 20261210
+}

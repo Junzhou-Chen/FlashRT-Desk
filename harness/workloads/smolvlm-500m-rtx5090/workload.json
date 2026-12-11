@@ -1,0 +1,330 @@
+{
+ "name": "coco-val2017-describe64",
+ "version": 1,
+ "note": "Real COCO 2017 validation images chosen with seed 20261210 from the 5000-image split; caption-style instructions written for this test. Evaluation and calibration images are disjoint. The driver holds 8 further images that the campaign does not see.",
+ "image_dir": "see ASSETS.md",
+ "evaluation": [
+  {
+   "id": "e01",
+   "image": "000000414340.jpg",
+   "image_sha256": "4434c715aa868745ed8d4506dfd812da5e0e6fdf0fba8250c7bded4cd15337b8",
+   "width": 427,
+   "height": 640,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "e02",
+   "image": "000000568814.jpg",
+   "image_sha256": "018b450a9f537a3aabeff85e2b1f966c6b0ce512323a0fbfdd6e1264f6c4b7f9",
+   "width": 640,
+   "height": 359,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "e03",
+   "image": "000000133000.jpg",
+   "image_sha256": "1c2d685223f268f113adee78f6b1bcc25f4e4fc5f6f3bf0aded75189edbe0c53",
+   "width": 640,
+   "height": 427,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "e04",
+   "image": "000000288685.jpg",
+   "image_sha256": "cd33f1aae3ea110b6de7b35f2225bce018cf30248a78652955678d67b4c19a21",
+   "width": 640,
+   "height": 436,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "e05",
+   "image": "000000273712.jpg",
+   "image_sha256": "c8af9b2d81ecf798fde207301f299758826e49184a07c5b25fde4501f4ce463e",
+   "width": 480,
+   "height": 640,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "e06",
+   "image": "000000139883.jpg",
+   "image_sha256": "9fad971b935bef0756c704a577e70cc456baf4f8065fad32cfd4caa7807bfbd7",
+   "width": 640,
+   "height": 427,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "e07",
+   "image": "000000092091.jpg",
+   "image_sha256": "55455f6c5d2881d24a5bff35286940804143eda7a23fcc1ca9062eaedc144ef5",
+   "width": 640,
+   "height": 480,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "e08",
+   "image": "000000292060.jpg",
+   "image_sha256": "2f712ba7b74f852c837dd34b33fb0fa7d9b8135eed479945744382388718b98f",
+   "width": 428,
+   "height": 640,
+   "text": "Describe the main objects in this image and where they are."
+  }
+ ],
+ "calibration": [
+  {
+   "id": "c01",
+   "image": "000000425390.jpg",
+   "image_sha256": "2a0c6f088517c00b84ad76032df9efbe41a9a9d5786aefc08f6cdc1e72da6166",
+   "width": 500,
+   "height": 375,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c02",
+   "image": "000000033114.jpg",
+   "image_sha256": "6ad530e1d20b1b23d52b880192d8ef314cae28a93b9300561d419ea6a2bbdbfc",
+   "width": 640,
+   "height": 480,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c03",
+   "image": "000000110282.jpg",
+   "image_sha256": "1c7ef576bd363223d4d0fb374272d157da94051efb3564f5ece7e4ceeec8e4da",
+   "width": 640,
+   "height": 418,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c04",
+   "image": "000000575372.jpg",
+   "image_sha256": "2eaaea81c0c535a013ce38e00aa5baa95e429dca5bd2d13d3b780911b5ae4ea5",
+   "width": 640,
+   "height": 480,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c05",
+   "image": "000000190140.jpg",
+   "image_sha256": "abade429d12b97abe8d8e437d38fa2beda1058343ddbc46fa5bdd80000aa6c32",
+   "width": 640,
+   "height": 428,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c06",
+   "image": "000000483531.jpg",
+   "image_sha256": "8430390899e94fae7e04abfbc2e2fbada74c8762f0fa7040e7ecf0c5b0706719",
+   "width": 640,
+   "height": 480,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c07",
+   "image": "000000139077.jpg",
+   "image_sha256": "f67d99a53607c04d909ee73d84f1e48f448ee6b8051f8c35e10e8fac33da750f",
+   "width": 500,
+   "height": 375,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c08",
+   "image": "000000050811.jpg",
+   "image_sha256": "c69067b49ec7f1f07045130495c56fd29da44178965a33861b51a503a041acfa",
+   "width": 640,
+   "height": 605,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c09",
+   "image": "000000511384.jpg",
+   "image_sha256": "47fdcbc254d768f333731cf7d748952bfa5114a78059586fa6f9069080a3316f",
+   "width": 428,
+   "height": 640,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c10",
+   "image": "000000550322.jpg",
+   "image_sha256": "9b1c6ba2505428a1636929921ec7e901afe0c7f24591c51da997d0b1f398b521",
+   "width": 427,
+   "height": 640,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c11",
+   "image": "000000366711.jpg",
+   "image_sha256": "0b143541e290144f4b515de9d81d238df12b438896e3817584d27a37b161d623",
+   "width": 427,
+   "height": 640,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c12",
+   "image": "000000122166.jpg",
+   "image_sha256": "914e39f9c79ced1a519f1003c410b3ed7bfbc8315df4e0e0c35ac421079e9c6d",
+   "width": 640,
+   "height": 480,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c13",
+   "image": "000000473015.jpg",
+   "image_sha256": "63624f7eab4948f4a15b7f2010dbd70f7c5a5db6fe8ab640afd1b51a01521b43",
+   "width": 640,
+   "height": 427,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c14",
+   "image": "000000475191.jpg",
+   "image_sha256": "3c3ae123f4e1542ce2c8de13539c302e9ec15e9916458656966bf7af98168df1",
+   "width": 640,
+   "height": 480,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c15",
+   "image": "000000289343.jpg",
+   "image_sha256": "3e55a91ce9257d70771eac2380332a743cb17f2220aee0c070d2d46204931e56",
+   "width": 529,
+   "height": 640,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c16",
+   "image": "000000481573.jpg",
+   "image_sha256": "4e84dea6549eb1c36daa3e7fa6a454eab6fb5910318c2e9ac1482034fa4ea918",
+   "width": 640,
+   "height": 639,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c17",
+   "image": "000000160666.jpg",
+   "image_sha256": "a7bfafb7a35760c7ab6fc4c8afef40f8d79f4ecb6d3659f67bb00f17e2335d88",
+   "width": 640,
+   "height": 480,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c18",
+   "image": "000000119911.jpg",
+   "image_sha256": "1b5bac3644319f23c90ad7baaa952666c6a2625fe44ef4735548b4b44b017185",
+   "width": 640,
+   "height": 425,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c19",
+   "image": "000000257865.jpg",
+   "image_sha256": "a01c2809cb0b625392b1383a9fef03ad38721a54f2bdc9a8eac9979950a0cb20",
+   "width": 640,
+   "height": 426,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c20",
+   "image": "000000301867.jpg",
+   "image_sha256": "f050dfb982265cfd36b044a62ddff1c45f51fdbee63feac330ee2ae46bb2c560",
+   "width": 640,
+   "height": 480,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c21",
+   "image": "000000513524.jpg",
+   "image_sha256": "c57db028b4ba6b74c66ad26ecd4cdac24f084cc35c28eda536093fb85b484585",
+   "width": 640,
+   "height": 425,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c22",
+   "image": "000000174018.jpg",
+   "image_sha256": "5f5dcf9a82960551e49f56f1c61570d03c85b428e9c717341706a794e9732e95",
+   "width": 500,
+   "height": 351,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c23",
+   "image": "000000275058.jpg",
+   "image_sha256": "cffdab202c9cc07314e225c6a85caaed78e2f49d54480ec0f3409eedddd81f3e",
+   "width": 427,
+   "height": 640,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c24",
+   "image": "000000328117.jpg",
+   "image_sha256": "992b24534adaf6c1d11236e4eba2682477eac8bab2a134afd2736793bd68322f",
+   "width": 480,
+   "height": 640,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c25",
+   "image": "000000426297.jpg",
+   "image_sha256": "a7d85feeae39119db1e7a0ee64a9872aed61f41c59573c39e0b0399b90545bdd",
+   "width": 640,
+   "height": 425,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c26",
+   "image": "000000482487.jpg",
+   "image_sha256": "002bcc58f212496b97bed6d2ecfa290639cfa3f7616697137fedb7a8ffac89df",
+   "width": 480,
+   "height": 640,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c27",
+   "image": "000000227491.jpg",
+   "image_sha256": "68ebd81d734ece6639a6fd2c7c88ec4d3441d8fff3e484551bd2064d8f726de1",
+   "width": 640,
+   "height": 480,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c28",
+   "image": "000000357903.jpg",
+   "image_sha256": "c86f3366d0cc4256a2c1d886ad9191cbea97508c688e6a5d0c01a84362184fec",
+   "width": 480,
+   "height": 640,
+   "text": "Describe the main objects in this image and where they are."
+  },
+  {
+   "id": "c29",
+   "image": "000000013004.jpg",
+   "image_sha256": "09d489992329d2a17186a82781c7d23d8c687ee580567babc7494f9bc8b1220a",
+   "width": 375,
+   "height": 500,
+   "text": "Describe this image in detail."
+  },
+  {
+   "id": "c30",
+   "image": "000000231879.jpg",
+   "image_sha256": "febabbb4aae52f71942bdaa8696492dd82eb4cc3805d948d41d283d4ca52980d",
+   "width": 640,
+   "height": 426,
+   "text": "What is happening in this picture?"
+  },
+  {
+   "id": "c31",
+   "image": "000000385190.jpg",
+   "image_sha256": "cf3f29102a816983fd65daace27a91c4da55438eb16de7869ccbd76a268e1fdc",
+   "width": 500,
+   "height": 375,
+   "text": "Write a caption for this image."
+  },
+  {
+   "id": "c32",
+   "image": "000000355240.jpg",
+   "image_sha256": "f1608dd630b71c7195f9dae41b85afebf2dbb856e32951746b1caf47b54971d0",
+   "width": 640,
+   "height": 360,
+   "text": "Describe the main objects in this image and where they are."
+  }
+ ]
+}
